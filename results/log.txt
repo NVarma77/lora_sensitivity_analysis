@@ -1,0 +1,206 @@
+nohup: ignoring input
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+train blocks=4032 val blocks=64 seq_len=512
+
+=== qwen15b-wt103-r8-bf16-s0-g1 ===
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<00:57,  5.90it/s]Loading weights:  33%|███▎      | 111/338 [00:00<00:00, 477.19it/s]Loading weights:  51%|█████     | 171/338 [00:00<00:00, 499.21it/s]Loading weights:  67%|██████▋   | 227/338 [00:00<00:00, 484.66it/s]Loading weights:  86%|████████▌ | 289/338 [00:00<00:00, 525.83it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 480.30it/s]
+   eval u=   0 val_loss=2.36145
+   step    1 upd=   1 loss=2.4860 gn=0.083 1.15s skipped=0
+   step   10 upd=  10 loss=2.5684 gn=0.094 0.99s skipped=0
+   step   20 upd=  20 loss=2.3724 gn=0.090 0.99s skipped=0
+   eval u=  25 val_loss=2.28378
+   step   30 upd=  30 loss=2.3864 gn=0.099 0.99s skipped=0
+   step   40 upd=  40 loss=2.2436 gn=0.111 0.99s skipped=0
+   step   50 upd=  50 loss=2.4162 gn=0.105 0.99s skipped=0
+   eval u=  50 val_loss=2.23830
+   step   60 upd=  60 loss=2.3631 gn=0.102 0.99s skipped=0
+   step   70 upd=  70 loss=2.3949 gn=0.129 0.99s skipped=0
+   eval u=  75 val_loss=2.21930
+   step   80 upd=  80 loss=2.3497 gn=0.109 0.99s skipped=0
+   step   90 upd=  90 loss=2.2668 gn=0.114 0.99s skipped=0
+   step  100 upd= 100 loss=2.3632 gn=0.106 0.99s skipped=0
+   eval u= 100 val_loss=2.21682
+   -> COMPLETED  final_val=2.2168173594017553  tok/s=16491.061835455628
+/global/u1/z/zhehaol/dipdesk/dipdesk_p1_pilot.py:303: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+  ax.legend()
+/global/u1/z/zhehaol/dipdesk/dipdesk_p1_pilot.py:350: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+  ax.legend()
+figures + summary.csv written to runs/
+
+=== qwen15b-wt103-r16-bf16-s0-g1 ===
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<01:00,  5.56it/s]Loading weights:  29%|██▉       | 99/338 [00:00<00:00, 411.68it/s]Loading weights:  46%|████▌     | 155/338 [00:00<00:00, 453.40it/s]Loading weights:  62%|██████▏   | 208/338 [00:00<00:00, 474.67it/s]Loading weights:  78%|███████▊  | 265/338 [00:00<00:00, 493.57it/s]Loading weights:  94%|█████████▍| 317/338 [00:00<00:00, 499.10it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 457.86it/s]
+   eval u=   0 val_loss=2.36145
+   step    1 upd=   1 loss=2.4860 gn=0.113 1.02s skipped=0
+   step   10 upd=  10 loss=2.5546 gn=0.098 1.00s skipped=0
+   step   20 upd=  20 loss=2.3548 gn=0.106 1.00s skipped=0
+   eval u=  25 val_loss=2.26183
+   step   30 upd=  30 loss=2.3629 gn=0.108 1.00s skipped=0
+   step   40 upd=  40 loss=2.2128 gn=0.118 1.00s skipped=0
+   step   50 upd=  50 loss=2.3879 gn=0.118 1.00s skipped=0
+   eval u=  50 val_loss=2.21085
+   step   60 upd=  60 loss=2.3394 gn=0.107 1.00s skipped=0
+   step   70 upd=  70 loss=2.3703 gn=0.132 1.00s skipped=0
+   eval u=  75 val_loss=2.19515
+   step   80 upd=  80 loss=2.3266 gn=0.116 1.00s skipped=0
+   step   90 upd=  90 loss=2.2391 gn=0.116 1.00s skipped=0
+   step  100 upd= 100 loss=2.3389 gn=0.116 1.00s skipped=0
+   eval u= 100 val_loss=2.19361
+   -> COMPLETED  final_val=2.1936088457499463  tok/s=16377.065262192757
+/global/u1/z/zhehaol/dipdesk/dipdesk_p1_pilot.py:303: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+  ax.legend()
+/global/u1/z/zhehaol/dipdesk/dipdesk_p1_pilot.py:350: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+  ax.legend()
+figures + summary.csv written to runs/
+
+=== qwen15b-wt103-r32-bf16-s0-g1 ===
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<01:04,  5.25it/s]Loading weights:  33%|███▎      | 111/338 [00:00<00:00, 460.19it/s]Loading weights:  51%|█████     | 172/338 [00:00<00:00, 493.68it/s]Loading weights:  68%|██████▊   | 230/338 [00:00<00:00, 494.17it/s]Loading weights:  84%|████████▍ | 285/338 [00:00<00:00, 510.26it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 468.17it/s]
+   eval u=   0 val_loss=2.36145
+   step    1 upd=   1 loss=2.4860 gn=0.167 1.03s skipped=0
+   step   10 upd=  10 loss=2.5363 gn=0.113 0.99s skipped=0
+   step   20 upd=  20 loss=2.3298 gn=0.121 0.99s skipped=0
+   eval u=  25 val_loss=2.23568
+   step   30 upd=  30 loss=2.3388 gn=0.127 0.99s skipped=0
+   step   40 upd=  40 loss=2.1872 gn=0.122 0.99s skipped=0
+   step   50 upd=  50 loss=2.3685 gn=0.126 0.99s skipped=0
+   eval u=  50 val_loss=2.18973
+   step   60 upd=  60 loss=2.3214 gn=0.112 0.99s skipped=0
+   step   70 upd=  70 loss=2.3544 gn=0.135 0.99s skipped=0
+   eval u=  75 val_loss=2.17801
+   step   80 upd=  80 loss=2.3107 gn=0.118 0.99s skipped=0
+   step   90 upd=  90 loss=2.2217 gn=0.114 0.99s skipped=0
+   step  100 upd= 100 loss=2.3225 gn=0.121 0.99s skipped=0
+   eval u= 100 val_loss=2.17670
+   -> COMPLETED  final_val=2.1766986063081926  tok/s=16476.925794020874
+/global/u1/z/zhehaol/dipdesk/dipdesk_p1_pilot.py:350: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+  ax.legend()
+figures + summary.csv written to runs/
+
+=== qwen15b-wt103-r8-fp16-s0-g1 ===
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<00:49,  6.81it/s]Loading weights:  27%|██▋       | 91/338 [00:00<00:00, 445.54it/s]Loading weights:  43%|████▎     | 146/338 [00:00<00:00, 484.54it/s]Loading weights:  59%|█████▉    | 200/338 [00:00<00:00, 467.24it/s]Loading weights:  75%|███████▌  | 254/338 [00:00<00:00, 486.55it/s]Loading weights:  90%|█████████ | 305/338 [00:00<00:00, 477.48it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 460.47it/s]
+   eval u=   0 val_loss=2.36023
+   step    1 upd=   1 loss=2.4852 gn=0.084 1.03s skipped=0
+   step   10 upd=  10 loss=2.5664 gn=0.092 0.99s skipped=0
+   step   20 upd=  20 loss=2.3717 gn=0.090 0.98s skipped=0
+   eval u=  25 val_loss=2.28296
+   step   30 upd=  30 loss=2.3861 gn=0.099 0.99s skipped=0
+   step   40 upd=  40 loss=2.2430 gn=0.110 0.99s skipped=0
+   step   50 upd=  50 loss=2.4156 gn=0.106 0.99s skipped=0
+   eval u=  50 val_loss=2.23754
+   step   60 upd=  60 loss=2.3624 gn=0.102 0.99s skipped=0
+   step   70 upd=  70 loss=2.3935 gn=0.127 0.99s skipped=0
+   eval u=  75 val_loss=2.21853
+   step   80 upd=  80 loss=2.3491 gn=0.109 0.99s skipped=0
+   step   90 upd=  90 loss=2.2655 gn=0.114 0.99s skipped=0
+   step  100 upd= 100 loss=2.3625 gn=0.105 0.99s skipped=0
+   eval u= 100 val_loss=2.21587
+   -> COMPLETED  final_val=2.2158680671348496  tok/s=16590.73616417646
+figures + summary.csv written to runs/
+
+=== qwen15b-wt103-r16-fp16-s0-g1 ===
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<01:04,  5.26it/s]Loading weights:  33%|███▎      | 111/338 [00:00<00:00, 445.87it/s]Loading weights:  51%|█████     | 171/338 [00:00<00:00, 452.65it/s]Loading weights:  72%|███████▏  | 243/338 [00:00<00:00, 511.02it/s]Loading weights:  88%|████████▊ | 299/338 [00:00<00:00, 490.12it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 465.62it/s]
+   eval u=   0 val_loss=2.36023
+   step    1 upd=   1 loss=2.4852 gn=0.114 1.02s skipped=0
+   step   10 upd=  10 loss=2.5531 gn=0.097 0.99s skipped=0
+   step   20 upd=  20 loss=2.3541 gn=0.106 0.99s skipped=0
+   eval u=  25 val_loss=2.26110
+   step   30 upd=  30 loss=2.3625 gn=0.108 0.99s skipped=0
+   step   40 upd=  40 loss=2.2117 gn=0.117 0.99s skipped=0
+   step   50 upd=  50 loss=2.3874 gn=0.119 0.99s skipped=0
+   eval u=  50 val_loss=2.20978
+   step   60 upd=  60 loss=2.3384 gn=0.107 0.99s skipped=0
+   step   70 upd=  70 loss=2.3691 gn=0.131 0.99s skipped=0
+   eval u=  75 val_loss=2.19432
+   step   80 upd=  80 loss=2.3261 gn=0.117 0.99s skipped=0
+   step   90 upd=  90 loss=2.2382 gn=0.116 0.99s skipped=0
+   step  100 upd= 100 loss=2.3384 gn=0.116 0.99s skipped=0
+   eval u= 100 val_loss=2.19227
+   -> COMPLETED  final_val=2.1922693420529598  tok/s=16466.349112401294
+figures + summary.csv written to runs/
+
+=== qwen15b-wt103-r32-fp16-s0-g1 ===
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<00:44,  7.62it/s]Loading weights:  31%|███▏      | 106/338 [00:00<00:00, 544.87it/s]Loading weights:  49%|████▉     | 167/338 [00:00<00:00, 548.87it/s]Loading weights:  67%|██████▋   | 226/338 [00:00<00:00, 542.08it/s]Loading weights:  84%|████████▎ | 283/338 [00:00<00:00, 534.71it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 514.32it/s]
+   eval u=   0 val_loss=2.36023
+   step    1 upd=   1 loss=2.4852 gn=0.168 1.01s skipped=0
+   step   10 upd=  10 loss=2.5352 gn=0.113 0.99s skipped=0
+   step   20 upd=  20 loss=2.3290 gn=0.121 0.99s skipped=0
+   eval u=  25 val_loss=2.23461
+   step   30 upd=  30 loss=2.3380 gn=0.127 0.99s skipped=0
+   step   40 upd=  40 loss=2.1856 gn=0.121 0.99s skipped=0
+   step   50 upd=  50 loss=2.3677 gn=0.126 0.99s skipped=0
+   eval u=  50 val_loss=2.18887
+   step   60 upd=  60 loss=2.3212 gn=0.112 0.99s skipped=0
+   step   70 upd=  70 loss=2.3534 gn=0.133 0.99s skipped=0
+   eval u=  75 val_loss=2.17750
+   step   80 upd=  80 loss=2.3100 gn=0.118 0.99s skipped=0
+   step   90 upd=  90 loss=2.2210 gn=0.114 0.99s skipped=0
+   step  100 upd= 100 loss=2.3225 gn=0.120 0.99s skipped=0
+   eval u= 100 val_loss=2.17605
+   -> COMPLETED  final_val=2.1760519815284445  tok/s=16559.36243020712
+figures + summary.csv written to runs/
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+train blocks=4032 val blocks=64 seq_len=512
+
+=== qwen15b-wt103-r16-fp32-s0-g1 ===
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<00:49,  6.87it/s]Loading weights:  33%|███▎      | 110/338 [00:00<00:00, 539.55it/s]Loading weights:  51%|█████▏    | 174/338 [00:00<00:00, 479.63it/s]Loading weights:  67%|██████▋   | 228/338 [00:00<00:00, 456.56it/s]Loading weights:  83%|████████▎ | 281/338 [00:00<00:00, 477.61it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 468.13it/s]
+   eval u=   0 val_loss=2.36023
+   step    1 upd=   1 loss=2.4851 gn=0.114 6.74s skipped=0
+   step   10 upd=  10 loss=2.5530 gn=0.097 6.64s skipped=0
+   step   20 upd=  20 loss=2.3541 gn=0.106 6.64s skipped=0
+   eval u=  25 val_loss=2.26113
+   step   30 upd=  30 loss=2.3625 gn=0.108 6.64s skipped=0
+   step   40 upd=  40 loss=2.2118 gn=0.117 6.64s skipped=0
+   step   50 upd=  50 loss=2.3874 gn=0.118 6.64s skipped=0
+   eval u=  50 val_loss=2.20975
+   step   60 upd=  60 loss=2.3384 gn=0.107 6.64s skipped=0
+   step   70 upd=  70 loss=2.3692 gn=0.131 6.64s skipped=0
+   eval u=  75 val_loss=2.19430
+   step   80 upd=  80 loss=2.3261 gn=0.117 6.65s skipped=0
+   step   90 upd=  90 loss=2.2382 gn=0.116 6.65s skipped=0
+   step  100 upd= 100 loss=2.3384 gn=0.116 6.64s skipped=0
+   eval u= 100 val_loss=2.19222
+   -> COMPLETED  final_val=2.192222625075488  tok/s=2461.595873452211
+figures + summary.csv written to runs/
+
+=== qwen15b-wt103-r8-fp32-s0-g1 ===
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<00:37,  8.92it/s]Loading weights:  25%|██▍       | 83/338 [00:00<00:00, 441.74it/s]Loading weights:  43%|████▎     | 147/338 [00:00<00:00, 484.47it/s]Loading weights:  61%|██████    | 205/338 [00:00<00:00, 512.57it/s]Loading weights:  76%|███████▌  | 257/338 [00:00<00:00, 513.65it/s]Loading weights:  91%|█████████▏| 309/338 [00:00<00:00, 500.59it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 494.14it/s]
+   eval u=   0 val_loss=2.36023
+   step    1 upd=   1 loss=2.4851 gn=0.084 6.65s skipped=0
+   step   10 upd=  10 loss=2.5664 gn=0.092 6.64s skipped=0
+   step   20 upd=  20 loss=2.3717 gn=0.090 6.64s skipped=0
+   eval u=  25 val_loss=2.28297
+   step   30 upd=  30 loss=2.3861 gn=0.099 6.65s skipped=0
+   step   40 upd=  40 loss=2.2431 gn=0.110 6.64s skipped=0
+   step   50 upd=  50 loss=2.4156 gn=0.106 6.64s skipped=0
+   eval u=  50 val_loss=2.23753
+   step   60 upd=  60 loss=2.3624 gn=0.102 6.64s skipped=0
+   step   70 upd=  70 loss=2.3936 gn=0.127 6.64s skipped=0
+   eval u=  75 val_loss=2.21852
+   step   80 upd=  80 loss=2.3491 gn=0.109 6.64s skipped=0
+   step   90 upd=  90 loss=2.2655 gn=0.114 6.64s skipped=0
+   step  100 upd= 100 loss=2.3625 gn=0.105 6.64s skipped=0
+   eval u= 100 val_loss=2.21582
+   -> COMPLETED  final_val=2.215824716944984  tok/s=2462.714269508639
+figures + summary.csv written to runs/
+
+=== qwen15b-wt103-r32-fp32-s0-g1 ===
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<00:48,  7.00it/s]Loading weights:  28%|██▊       | 95/338 [00:00<00:00, 455.38it/s]Loading weights:  47%|████▋     | 159/338 [00:00<00:00, 486.96it/s]Loading weights:  63%|██████▎   | 213/338 [00:00<00:00, 503.04it/s]Loading weights:  81%|████████▏ | 275/338 [00:00<00:00, 518.06it/s]Loading weights:  99%|█████████▊| 333/338 [00:00<00:00, 536.21it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 490.34it/s]
+   eval u=   0 val_loss=2.36023
+   step    1 upd=   1 loss=2.4851 gn=0.168 6.65s skipped=0
+   step   10 upd=  10 loss=2.5353 gn=0.113 6.65s skipped=0
+   step   20 upd=  20 loss=2.3291 gn=0.121 6.65s skipped=0
+   eval u=  25 val_loss=2.23459
+   step   30 upd=  30 loss=2.3381 gn=0.127 6.65s skipped=0
+   step   40 upd=  40 loss=2.1857 gn=0.121 6.65s skipped=0
+   step   50 upd=  50 loss=2.3677 gn=0.126 6.65s skipped=0
+   eval u=  50 val_loss=2.18884
+   step   60 upd=  60 loss=2.3213 gn=0.111 6.65s skipped=0
+   step   70 upd=  70 loss=2.3535 gn=0.133 6.65s skipped=0
+   eval u=  75 val_loss=2.17746
+   step   80 upd=  80 loss=2.3100 gn=0.118 6.65s skipped=0
+   step   90 upd=  90 loss=2.2210 gn=0.114 6.65s skipped=0
+   step  100 upd= 100 loss=2.3225 gn=0.120 6.65s skipped=0
+   eval u= 100 val_loss=2.17602
+   -> COMPLETED  final_val=2.1760171117614626  tok/s=2459.150079675499
+figures + summary.csv written to runs/
