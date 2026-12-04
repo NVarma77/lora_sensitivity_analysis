@@ -50,3 +50,14 @@ job 3715249, `docs/p2_x01_seed1.md`), with seeds 2-3 in progress.
 The seed-1 runs already follow decision 2. If question 1 is answered "linear, no warmup", all runs are
 repeated (about 3 GPU-hours per seed). P1's notebook numbers (no fixed seed, different schedule, full
 val set) are not comparable with X01 cells and should not be mixed into X01 tables.
+
+## Update 2026-12-03: P1 pilot arrived (commit 8380588)
+- P1 pushed `src/dipdesk_p1_pilot.py`. It is a single-GPU trainer with the **same recipe** as decision 2
+  (q/v, alpha = r, 2e-4, 5% warmup + cosine, 32 x 512, clip 1.0, TF32 off). This answers question 1 in
+  practice: both trainers use warmup + cosine. It has **no FP8 path** (it exits on fp8, by design).
+- Its 9 runs (FP32/BF16/FP16 x r8/16/32, seed 0, 100 updates) agree with our cells: FP16 = FP32,
+  BF16 about +0.001. See `docs/p2_x01_seed1.md` section 4.
+- The 3-seed matrix (r16/r32) is done: FP8 +0.0097 / +0.0093 nats vs FP32, seed std ≤ 0.0004.
+- Question 2: P1 ran r8, so r8 cells (5 modes, seeds 1-3) were queued with this runner (job 3719959 onward).
+- Recommendation is unchanged: keep `pilot_runner.py` as the X01 trainer, because it is the only one with FP8, and cite P1's
+  pilot as an independent replication of the non-FP8 cells (separate code, separate cluster).

@@ -74,12 +74,57 @@ would remove it entirely.
 Cross-seed table and figure: `python scripts/aggregate_seeds.py --out results/x01_summary`
 (pairs gaps by seed; picks up every `results/x01_seed*/job-*` run).
 
+## 3. Seeds 1-3 (update, Dec 3)
+
+Seeds 2 (job 3716333) and 3 (job 3717403) reran the same matrix (`PROBE=0`). All 30 runs:
+COMPLETED, 800/800 updates, 0 skipped steps. Mean ± std over 3 seeds, gaps paired by seed
+(`results/x01_summary/seed_summary.md`, `seed_gaps.png`):
+
+| mode | val loss r16 | gap vs FP32 r16 | val loss r32 | gap vs FP32 r32 |
+|---|---|---|---|---|
+| fp32 | 2.1588 ± 0.0001 | 0 | 2.1543 ± 0.0004 | 0 |
+| fp16 | 2.1588 ± 0.0001 | +0.0000 ± 0.0001 | 2.1543 ± 0.0004 | -0.0000 ± 0.0000 |
+| bf16 | 2.1593 ± 0.0002 | +0.0005 ± 0.0001 | 2.1548 ± 0.0004 | +0.0005 ± 0.0000 |
+| bf16_te | 2.1593 ± 0.0002 | +0.0005 ± 0.0001 | 2.1549 ± 0.0004 | +0.0006 ± 0.0001 |
+| fp8_te | 2.1685 ± 0.0003 | **+0.0097 ± 0.0002** | 2.1636 ± 0.0004 | **+0.0093 ± 0.0003** |
+
+- The FP8 gap is about 40x its seed-to-seed spread. It is real at this budget and has the same size at r16 and r32.
+- Every seed gives the same ordering: FP32 = FP16 < BF16 = TE BF16 << FP8.
+- Rank 8 (seeds 1-3) was queued on Dec 3 as one interactive allocation running all 15 cells
+  (job 3721102; it replaces job 3719959, which was cancelled before it started), to match P1's rank set.
+
+## 4. Cross-check with P1's pilot (commit 8380588)
+
+P1 pushed `src/dipdesk_p1_pilot.py` and its results (`results/summary.csv.csv`, `results/log.txt`,
+`figures/`). It is a separate single-GPU trainer with the same recipe: Qwen2.5-1.5B, q/v LoRA,
+alpha = r, AdamW 2e-4, 5% warmup + cosine, batch 32 x 512, clip 1.0, token-weighted loss, TF32 off.
+Differences: seed 0, **100 updates**, 64 val blocks, its own WikiText block cache, a different
+cluster (NERSC paths in the log), and no FP8 (FP32/BF16/FP16 only).
+
+| rank | P1 FP32 val loss | P1 BF16 − FP32 | P1 FP16 − FP32 |
+|---|---|---|---|
+| 8 | 2.2158 | +0.0010 | +0.00004 |
+| 16 | 2.1922 | +0.0014 | +0.00005 |
+| 32 | 2.1760 | +0.0007 | +0.00003 |
+
+The two trainers agree on the non-FP8 result: FP16 matches FP32 and BF16 costs about 0.001
+nats. P1's BF16 gap is about 2x ours, which is plausible because it comes from 100 updates
+rather than 800. Absolute losses are not comparable (different budget and val set). Nine runs, 0 skipped steps.
+
+Issues in P1's push (not edited here):
+- `scripts/fp8_final.slurm` and `scripts/run_fp8.slurm` run `python dipdesk_p1_pilot.py --precision fp8 --rank 32`.
+  The script only accepts `--precisions/--ranks` and exits on fp8, and the path is wrong from the repo root.
+  `run_fp8.slurm` also uses partition `gh200`, which does not exist here (`ghx4`/`ghx4-interactive`), and neither script sets `--account`.
+  Our FP8 cells come from `pilot_runner.py --mode fp8_te`.
+- The file names have doubled extensions (`*.png.png`, `summary.csv.csv`).
+- `results/trainer_state_r{8,16,32}.json` are HF-Trainer states (batch 2, 200 steps) from the earlier
+  notebook, not from `dipdesk_p1_pilot.py`.
+
 ## Open items
 
-1. Seeds 2 and 3 of the same matrix (`sbatch --export=ALL,PROBE=0 scripts/x01_matrix.sbatch 800 2 "16 32"`,
-   then seed 3; about 42 min each). Seed 2 submitted Dec 2 as job 3716333; seed 3 follows it. These
-   are needed before treating the FP8 gap as real.
-2. P1's shared trainer does not exist yet (only an exploratory notebook). ADR-002 proposes adopting
-   this runner as the X01 trainer.
+1. Rank-8 cells for seeds 1-3 (running, see section 3). After they finish, re-run
+   `python scripts/aggregate_seeds.py --out results/x01_summary`.
+2. ADR-002: P1's pilot matches our recipe but has no FP8 path. Proposal: keep `pilot_runner.py` as the
+   X01 trainer and use P1's pilot as an independent replication of the FP32/BF16/FP16 cells.
 3. Optional: a probe on a trained LoRA state (lora_B no longer ~1e-3) to check whether the
    ~24% steady FP8 gradient error persists.
