@@ -1,0 +1,5 @@
+# Split from cells_phaseB.txt (2026-12-05) to backfill sooner: x07 cells only.
+results/x07 --mode fp8_te --rank 16 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --fp8-amax-history-len 1 --fp8-log-every 50 --run-prefix X07-amax1
+results/x07 --mode fp8_te --rank 16 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --fp8-amax-history-len 1024 --fp8-log-every 50 --run-prefix X07-amax1024
+results/x07 --mode fp8_te --rank 16 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --fp8-amax-history-len 1 --fp8-log-every 50 --run-prefix X07-amax1
+results/x07 --mode fp8_te --rank 16 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --fp8-amax-history-len 1024 --fp8-log-every 50 --run-prefix X07-amax1024

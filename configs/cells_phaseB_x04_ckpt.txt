@@ -1,0 +1,10 @@
+# Split from cells_phaseB.txt (2026-12-05) to backfill sooner: x04_ckpt cells only.
+results/x04_ckpt --mode fp16 --rank 8 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT
+results/x04_ckpt --mode fp16 --rank 16 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT
+results/x04_ckpt --mode fp16 --rank 32 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 8 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 16 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 32 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 8 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 16 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 32 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT

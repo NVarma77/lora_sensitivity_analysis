@@ -1,0 +1,92 @@
+{
+  "run_id": "X04CKPT-qwen15b-wt103-r32-fp8_te-s1-g1-3727458",
+  "study": "P2-pilot (stand-in runner, not X01)",
+  "model": {
+    "id": "Qwen/Qwen2.5-1.5B",
+    "revision": "8faed761d45a263340a0528343f099c05c9a4323",
+    "load_dtype": "float32",
+    "source_dtype": "bfloat16"
+  },
+  "dataset": {
+    "id": "Salesforce/wikitext",
+    "config": "wikitext-103-raw-v1",
+    "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+    "train": "article-ordered prefix, first 20000000 tokens",
+    "val": "first 128 blocks of validation split",
+    "eos_between_articles": true,
+    "tail_policy": "drop"
+  },
+  "method": {
+    "name": "lora",
+    "rank": 32,
+    "alpha": 32,
+    "dropout": 0.0,
+    "targets": [
+      "q_proj",
+      "v_proj"
+    ],
+    "init": "peft_default"
+  },
+  "training": {
+    "updates": 800,
+    "global_batch_sequences": 32,
+    "microbatch_sequences": 8,
+    "gradient_accumulation": 4,
+    "seq_len": 512,
+    "lr": 0.0002,
+    "scheduler": "linear_warmup_cosine",
+    "warmup_frac": 0.05,
+    "optimizer": "AdamW(fused=False, foreach=False)",
+    "weight_decay": 0.0,
+    "max_grad_norm": 1.0,
+    "seed": 1,
+    "eval_every": 50,
+    "attempt_budget_factor": 1.25,
+    "max_consecutive_skips": 50,
+    "save_at": [
+      0,
+      100,
+      400,
+      800
+    ]
+  },
+  "distributed": {
+    "world_size": 1,
+    "backend": null,
+    "microbatches_per_rank": 4,
+    "fp8_amax_reduction": null
+  },
+  "precision": {
+    "mode": "fp8_te",
+    "fp8_recipe": {
+      "name": "delayed_scaling",
+      "fp8_format": "HYBRID",
+      "amax_history_len": 16,
+      "amax_compute_algo": "max",
+      "margin": 0
+    }
+  },
+  "argv": [
+    "src/pilot_runner.py",
+    "--mode",
+    "fp8_te",
+    "--rank",
+    "32",
+    "--seed",
+    "1",
+    "--max-train-tokens",
+    "20000000",
+    "--eval-every",
+    "50",
+    "--updates",
+    "800",
+    "--save-at",
+    "0,100,400,800",
+    "--fp8-log-every",
+    "50",
+    "--run-prefix",
+    "X04CKPT",
+    "--out",
+    "results/x04_ckpt"
+  ]
+}

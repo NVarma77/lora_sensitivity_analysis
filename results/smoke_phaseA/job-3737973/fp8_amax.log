@@ -1,0 +1,4 @@
+[eval] update 0 val_loss 1.82804
+[eval] update 2 val_loss 1.85229
+[eval] update 4 val_loss 1.84474
+{"run_id": "fp8_amax1", "status": "COMPLETED", "failure": null, "successful_updates": 4, "skipped_steps": 0, "only_lora_weights_updated": true}

@@ -1,0 +1,64 @@
+W1205 13:53:35.893000 481266 site-packages/torch/distributed/run.py:852] 
+W1205 13:53:35.893000 481266 site-packages/torch/distributed/run.py:852] *****************************************
+W1205 13:53:35.893000 481266 site-packages/torch/distributed/run.py:852] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+W1205 13:53:35.893000 481266 site-packages/torch/distributed/run.py:852] *****************************************
+[rank1]: Traceback (most recent call last):
+[rank1]:   File "/u/nvarma2/lora_sensitivity_analysis/src/pilot_runner.py", line 726, in <module>
+[rank1]:     sys.exit(main())
+[rank1]:              ^^^^^^
+[rank1]:   File "/u/nvarma2/lora_sensitivity_analysis/src/pilot_runner.py", line 505, in main
+[rank1]:     run = {"run_id": run_id, "status": "RUNNING", "environment": environment(), "started": time.time(),
+[rank1]:                                                                  ^^^^^^^^^^^^^
+[rank1]:   File "/u/nvarma2/lora_sensitivity_analysis/src/pilot_runner.py", line 370, in environment
+[rank1]:     import peft
+[rank1]: ModuleNotFoundError: No module named 'peft'
+[rank0]: Traceback (most recent call last):
+[rank0]:   File "/u/nvarma2/lora_sensitivity_analysis/src/pilot_runner.py", line 726, in <module>
+[rank0]:     sys.exit(main())
+[rank0]:              ^^^^^^
+[rank0]:   File "/u/nvarma2/lora_sensitivity_analysis/src/pilot_runner.py", line 505, in main
+[rank0]:     run = {"run_id": run_id, "status": "RUNNING", "environment": environment(), "started": time.time(),
+[rank0]:                                                                  ^^^^^^^^^^^^^
+[rank0]:   File "/u/nvarma2/lora_sensitivity_analysis/src/pilot_runner.py", line 370, in environment
+[rank0]:     import peft
+[rank0]: ModuleNotFoundError: No module named 'peft'
+[rank0]:[W1205 13:53:40.436798834 ProcessGroupNCCL.cpp:1553] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+E1205 13:53:41.551000 481266 site-packages/torch/distributed/elastic/multiprocessing/api.py:984] failed (exitcode: 1) local_rank: 0 (pid: 481308) of binary: /sw/user/python/miniforge3-pytorch-2.10.0/bin/python3.12
+Traceback (most recent call last):
+  File "/sw/user/python/miniforge3-pytorch-2.10.0/bin/torchrun", line 8, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/sw/user/python/miniforge3-pytorch-2.10.0/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 362, in wrapper
+    return f(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^
+  File "/sw/user/python/miniforge3-pytorch-2.10.0/lib/python3.12/site-packages/torch/distributed/run.py", line 991, in main
+    run(args)
+  File "/sw/user/python/miniforge3-pytorch-2.10.0/lib/python3.12/site-packages/torch/distributed/run.py", line 982, in run
+    elastic_launch(
+  File "/sw/user/python/miniforge3-pytorch-2.10.0/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 170, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/sw/user/python/miniforge3-pytorch-2.10.0/lib/python3.12/site-packages/torch/distributed/launcher/api.py", line 317, in launch_agent
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+============================================================
+src/pilot_runner.py FAILED
+------------------------------------------------------------
+Failures:
+[1]:
+  time      : 2026-12-05_13:53:41
+  host      : gh138.hsn.cm.delta.internal.ncsa.edu
+  rank      : 1 (local_rank: 1)
+  exitcode  : 1 (pid: 481309)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+------------------------------------------------------------
+Root Cause (first observed failure):
+[0]:
+  time      : 2026-12-05_13:53:41
+  host      : gh138.hsn.cm.delta.internal.ncsa.edu
+  rank      : 0 (local_rank: 0)
+  exitcode  : 1 (pid: 481308)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+============================================================

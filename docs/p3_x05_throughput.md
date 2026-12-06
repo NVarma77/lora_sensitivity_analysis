@@ -8,7 +8,7 @@
 
 ## 1. Preliminary: as-trained numbers from the X01 runs
 
-`python scripts/x05_from_x01.py --out results/x05` -> `results/x05/x05_from_x01.md` (30 runs: r16/r32 x
+`python scripts/x05_from_x01.py --out results/x05` -> `results/x05/x05_from_x01.md` (45 runs: r8/r16/r32 x
 5 modes x seeds 1-3, 800 updates; median step time after update 20).
 
 | r = 16 | tokens/s | vs FP32 | vs TE BF16 | peak alloc (GB) |
@@ -19,7 +19,7 @@
 | TE BF16 (control) | 24,035 +- 88 | 3.83x | 1.00x | 26.7 |
 | TE FP8 | 19,340 +- 875 | 3.08x | **0.80x** | 26.7 |
 
-r = 32 is the same picture (FP8 0.86x of TE BF16). Findings so far:
+r = 8 and r = 32 show the same picture (FP8 0.79x and 0.86x of TE BF16). Findings so far:
 - **FP8 is 14-20% slower than its backend-matched TE BF16 control**, consistent with the midterm
   profile (GEMM time drops 175 -> 120 ms per update, but cast/transpose/amax kernels and launch
   overhead on LoRA-sized work eat the gain).

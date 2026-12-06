@@ -1,0 +1,2 @@
+successful_update,tokens_seen,val_loss_numerator,val_loss_denominator,val_loss,perplexity,eval_mode,wall_seconds
+0,0,156959.38134765625,65408,2.3996969995666624,11.019836859385254,full_val_subset,1.3190078735351562

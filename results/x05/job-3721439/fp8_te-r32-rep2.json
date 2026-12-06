@@ -1,0 +1,82 @@
+{
+  "mode": "fp8_te",
+  "rank": 32,
+  "rep": 2,
+  "global_batch": 32,
+  "seq_len": 512,
+  "warmup": 5,
+  "timed": 20,
+  "weights_GB": 6.22584576,
+  "environment": {
+    "python": "3.12.9",
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "transformers": "4.57.6",
+    "peft": "0.21.2",
+    "transformer_engine": "2.20.2",
+    "device": "NVIDIA GH200 120GB",
+    "hostname": "gh149.hsn.cm.delta.internal.ncsa.edu",
+    "slurm_job_id": "3721439",
+    "code_sha": "862a418ddbe180ba7bc3aaa2c2751d6811010261",
+    "code_dirty": true
+  },
+  "cuda_visible_devices": "0",
+  "argv": [
+    "scripts/x05_bench.py",
+    "--mode",
+    "fp8_te",
+    "--rank",
+    "32",
+    "--rep",
+    "2",
+    "--out",
+    "results/x05/job-3721439"
+  ],
+  "results": [
+    {
+      "micro": 8,
+      "accum": 4,
+      "status": "OK",
+      "step_s_median": 0.8217644874821417,
+      "step_s_p10": 0.8051049913163297,
+      "step_s_p90": 0.8349206265178509,
+      "fwdbwd_s_median": 0.8072127075195312,
+      "opt_s_median": 0.014573488235473633,
+      "tokens_per_s": 19937.585828513977,
+      "peak_alloc_GB": 26.792949248,
+      "peak_reserved_GB": 29.760684032,
+      "skipped_in_timed": 0,
+      "timed_updates": 20
+    },
+    {
+      "micro": 16,
+      "accum": 2,
+      "status": "OK",
+      "step_s_median": 0.4561548105557449,
+      "step_s_p10": 0.4489278724766336,
+      "step_s_p90": 0.6515262926579453,
+      "fwdbwd_s_median": 0.4439064483642578,
+      "opt_s_median": 0.011380080223083497,
+      "tokens_per_s": 35917.63063956064,
+      "peak_alloc_GB": 44.115875328,
+      "peak_reserved_GB": 52.77483008,
+      "skipped_in_timed": 0,
+      "timed_updates": 20
+    },
+    {
+      "micro": 32,
+      "accum": 1,
+      "status": "OK",
+      "step_s_median": 0.3966914324555546,
+      "step_s_p10": 0.3940814232919365,
+      "step_s_p90": 0.40993640711531043,
+      "fwdbwd_s_median": 0.3849268646240234,
+      "opt_s_median": 0.011599728107452393,
+      "tokens_per_s": 41301.623023672604,
+      "peak_alloc_GB": 78.649882112,
+      "peak_reserved_GB": 94.604623872,
+      "skipped_in_timed": 0,
+      "timed_updates": 20
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "mode": "fp32",
+  "rank": 32,
+  "rep": 2,
+  "global_batch": 32,
+  "seq_len": 512,
+  "warmup": 5,
+  "timed": 20,
+  "weights_GB": 6.193076736,
+  "environment": {
+    "python": "3.12.9",
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "transformers": "4.57.6",
+    "peft": "0.21.2",
+    "transformer_engine": "2.20.2",
+    "device": "NVIDIA GH200 120GB",
+    "hostname": "gh149.hsn.cm.delta.internal.ncsa.edu",
+    "slurm_job_id": "3721439",
+    "code_sha": "862a418ddbe180ba7bc3aaa2c2751d6811010261",
+    "code_dirty": true
+  },
+  "cuda_visible_devices": "3",
+  "argv": [
+    "scripts/x05_bench.py",
+    "--mode",
+    "fp32",
+    "--rank",
+    "32",
+    "--rep",
+    "2",
+    "--out",
+    "results/x05/job-3721439"
+  ],
+  "results": [
+    {
+      "micro": 8,
+      "accum": 4,
+      "status": "OK",
+      "step_s_median": 2.591605593508575,
+      "step_s_p10": 2.5875318157253786,
+      "step_s_p90": 2.59938196525909,
+      "fwdbwd_s_median": 2.5797364501953126,
+      "opt_s_median": 0.011491407871246338,
+      "tokens_per_s": 6321.949621130029,
+      "peak_alloc_GB": 31.30814464,
+      "peak_reserved_GB": 34.428944384,
+      "skipped_in_timed": 0,
+      "timed_updates": 20
+    },
+    {
+      "micro": 16,
+      "accum": 2,
+      "status": "OK",
+      "step_s_median": 2.478897216031328,
+      "step_s_p10": 2.4747954003163612,
+      "step_s_p90": 2.485231021640357,
+      "fwdbwd_s_median": 2.466870971679688,
+      "opt_s_median": 0.011872143745422364,
+      "tokens_per_s": 6609.390616941555,
+      "peak_alloc_GB": 56.299495424,
+      "peak_reserved_GB": 69.921144832,
+      "skipped_in_timed": 0,
+      "timed_updates": 20
+    },
+    {
+      "micro": 32,
+      "accum": 1,
+      "status": "OOM",
+      "error": "CUDA out of memory. Tried to allocate 9.26 GiB. GPU 0 has a total capacity of 95.08 GiB of which 6.13 GiB is free. Including non-PyTorch memory, this process has 88.94 GiB memory in use. Of the allocated memory 80.46 GiB is allocated by PyTorch, and 7.71 GiB is reserved by PyTorch but unallocated. I"
+    }
+  ]
+}

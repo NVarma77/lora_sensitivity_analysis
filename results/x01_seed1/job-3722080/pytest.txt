@@ -1,0 +1,23 @@
+.......................F                                                 [100%]
+=================================== FAILURES ===================================
+______________ test_no_direct_amp_calls_outside_precision_module _______________
+
+    def test_no_direct_amp_calls_outside_precision_module():
+        offenders = []
+        for path in SRC.rglob("*.py"):
+            if path.name == "precision.py":
+                continue
+            text = path.read_text()
+            # fp8_backend.py defines the te.autocast wrapper; only precision.py may call it.
+            if path.name != "fp8_backend.py" and ("autocast(" in text or "GradScaler(" in text):
+                offenders.append(path.name)
+>       assert offenders == []
+E       AssertionError: assert ['dipdesk_p1_pilot.py'] == []
+E         
+E         Left contains one more item: 'dipdesk_p1_pilot.py'
+E         Use -v to get more diff
+
+tests/test_precision.py:283: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_precision.py::test_no_direct_amp_calls_outside_precision_module
+1 failed, 23 passed in 6.83s

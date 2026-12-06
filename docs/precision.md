@@ -84,16 +84,15 @@ contents, NaN-not-zero logging, and no direct AMP calls outside `precision.py`.
 `parity_table.md` (fixed-batch loss and gradient error vs FP32, final train/val loss,
 attempted/successful/skipped updates), `parity_steps.csv` and `manifest_<mode>.json`.
 
-## Open decisions (need team ADR before the Nov 5 freeze)
+## Decisions (resolved by ADR-002, 2026-12-05; 1 was settled by ADR-001)
 
 1. Frozen base weights: load Qwen (stored BF16) as FP32 for all modes and let autocast cast
    down (proposed; ~6 GB), recording source dtype. Affects `model.py` (P1).
-2. FP32/BF16 nonfinite gradients: currently skip and log. Agree when this becomes
-   `FAILED_NUMERICAL`.
-3. FP16 instability rule (pre-registered, §8.3): e.g. K consecutive skips or skipped fraction
-   above X% of attempts. `policy.consecutive_skips` / `skipped_steps` expose the counters.
-4. FP16 attempt budget: how many extra attempts are allowed to reach 800 successful updates.
-5. TF32 off for all modes (implemented; confirm).
+2. FP32/BF16 nonfinite gradients: skip and log, under the same limits as FP16 (3 and 4). **Decided.**
+3. FP16 instability rule: `FAILED_NUMERICAL` after 50 consecutive skipped updates or on a nonfinite
+   validation loss. **Decided.**
+4. FP16 attempt budget: 1.25 x updates (1,000 attempts for 800 updates). **Decided.**
+5. TF32 off for all modes. **Confirmed.**
 
 ## Environment (DeltaAI GH200, built 2026-10-31)
 

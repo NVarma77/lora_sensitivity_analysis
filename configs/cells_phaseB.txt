@@ -1,0 +1,19 @@
+# Phase B cells (2026-12-04). Longest first. X04/X03: checkpointed seed-1 runs; X07: amax history; X06: full FT.
+# X06 full FT: FP32 + BF16, 200 updates, lr 1e-5 (2e-4 is a LoRA LR, too high for full FT); LoRA r16 at the same 200-update budget for the matched comparison.
+results/x06 --mode fp32 --method full --seed 1 --updates 200 --lr 1e-5 --eval-every 25 --max-train-tokens 20000000 --run-prefix X06
+results/x06 --mode bf16 --method full --seed 1 --updates 200 --lr 1e-5 --eval-every 25 --max-train-tokens 20000000 --run-prefix X06
+results/x04_ckpt --mode fp16 --rank 8 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT
+results/x04_ckpt --mode fp16 --rank 16 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT
+results/x04_ckpt --mode fp16 --rank 32 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 8 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 16 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 32 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 8 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 16 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 32 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800  --run-prefix X04CKPT
+results/x07 --mode fp8_te --rank 16 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --fp8-amax-history-len 1 --fp8-log-every 50 --run-prefix X07-amax1
+results/x07 --mode fp8_te --rank 16 --seed 1 --max-train-tokens 20000000 --eval-every 50 --updates 800 --fp8-amax-history-len 1024 --fp8-log-every 50 --run-prefix X07-amax1024
+results/x07 --mode fp8_te --rank 16 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --fp8-amax-history-len 1 --fp8-log-every 50 --run-prefix X07-amax1
+results/x07 --mode fp8_te --rank 16 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --fp8-amax-history-len 1024 --fp8-log-every 50 --run-prefix X07-amax1024
+results/x06 --mode fp32 --rank 16 --seed 1 --updates 200 --eval-every 25 --max-train-tokens 20000000 --run-prefix X06LORA
+results/x06 --mode bf16 --rank 16 --seed 1 --updates 200 --eval-every 25 --max-train-tokens 20000000 --run-prefix X06LORA

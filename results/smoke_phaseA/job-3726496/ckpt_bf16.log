@@ -1,0 +1,6 @@
+Using the latest cached version of the dataset since Salesforce/wikitext couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'wikitext-103-raw-v1' at /work/nvme/bcrc/nvarma2/hf_cache/datasets/Salesforce___wikitext/wikitext-103-raw-v1/0.0.0/b08601e04326c79dfdd32d625aee71d232d685c3 (last modified on Sat Oct 31 18:09:32 2026).
+[eval] update 0 val_loss 1.83654
+[eval] update 2 val_loss 1.83611
+[eval] update 4 val_loss 1.83484
+{"run_id": "ckpt_bf16", "status": "COMPLETED", "failure": null, "successful_updates": 4, "skipped_steps": 0, "only_lora_weights_updated": true}

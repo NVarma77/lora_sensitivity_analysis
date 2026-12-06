@@ -1,0 +1,11 @@
+/u/nvarma2/lora_sensitivity_analysis/scripts/plot_pilots.py:113: UserWarning: Attempting to set identical low and high xlims makes transformation singular; automatically expanding.
+  ax.set_xlim(0, xmax * 1.32)
+/u/nvarma2/lora_sensitivity_analysis/scripts/plot_pilots.py:131: UserWarning: Attempting to set identical low and high xlims makes transformation singular; automatically expanding.
+  a3.set_xlim(0, max(e[0] for e in ends3) * 1.45)
+Traceback (most recent call last):
+  File "/u/nvarma2/lora_sensitivity_analysis/scripts/plot_pilots.py", line 178, in <module>
+    main()
+  File "/u/nvarma2/lora_sensitivity_analysis/scripts/plot_pilots.py", line 167, in main
+    f"{run.get('skipped_steps')} | {sum(last) / len(last):.4f} | {float(r['eval'][-1]['val_loss']):.4f} | "
+                                    ~~~~~~~~~~^~~~~~~~~~~
+ZeroDivisionError: division by zero

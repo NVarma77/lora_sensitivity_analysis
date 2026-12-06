@@ -1,0 +1,38 @@
+{
+  "run_id": "P2PILOT-qwen15b-wt103-r32-fp8_te-s0-g1-3730575",
+  "status": "COMPLETED",
+  "environment": {
+    "python": "3.12.9",
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "transformers": "4.57.6",
+    "peft": "0.21.2",
+    "transformer_engine": "2.20.2",
+    "device": "NVIDIA GH200 120GB",
+    "hostname": "gh077.hsn.cm.delta.internal.ncsa.edu",
+    "slurm_job_id": "3730575",
+    "code_sha": "862a418ddbe180ba7bc3aaa2c2751d6811010261",
+    "code_dirty": true
+  },
+  "started": 1796513829.2160747,
+  "profile_update": -1,
+  "data": {
+    "key": "wt103-b08601e0-qwen-8faed761-L512-T20000000-V128",
+    "train_sha256": "b1fe19ebdb1f6f54dffcb38c5c83918d1f27404c9ab2d6fc5bfbe2fde8898352",
+    "val_sha256": "d948d19e3f8911a044514fbc7ea905d1edd8787ace45b55b0aa811fbea4cba1f",
+    "train_blocks": 39062,
+    "val_blocks": 128
+  },
+  "first_global_batch_sha256": "12c98a05d07c793c2e5ee42de4932c37407cbe1f51cdf189658e4f7dc38af87c",
+  "failure": null,
+  "finished": 1796514622.8227167,
+  "attempted_steps": 800,
+  "successful_updates": 800,
+  "skipped_steps": 0,
+  "train_tokens_seen": 13081600,
+  "peak_allocated_bytes": 26762623488,
+  "peak_reserved_bytes": 29729226752,
+  "peak_memory_scope": "single GPU",
+  "world_size": 1,
+  "only_lora_weights_updated": true
+}

@@ -1,0 +1,19 @@
+{
+  "run_id": "P2PILOT-qwen15b-wt103-r32-bf16-s0-g1-3726169",
+  "status": "RUNNING",
+  "environment": {
+    "python": "3.12.9",
+    "torch": "2.10.0+cu129",
+    "cuda": "12.9",
+    "transformers": "4.57.6",
+    "peft": "0.21.2",
+    "transformer_engine": "2.20.2",
+    "device": "NVIDIA GH200 120GB",
+    "hostname": "gh012.hsn.cm.delta.internal.ncsa.edu",
+    "slurm_job_id": "3726169",
+    "code_sha": "862a418ddbe180ba7bc3aaa2c2751d6811010261",
+    "code_dirty": true
+  },
+  "started": 1796479915.2854614,
+  "profile_update": -1
+}
