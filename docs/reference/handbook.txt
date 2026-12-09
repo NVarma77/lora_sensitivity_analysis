@@ -1,0 +1,2304 @@
+DipDesk Research &
+Engineering Handbook
+ Numerical precision × LoRA rank sensitivity in LLM fine-tuning on
+                                DeltaAI GH200 systems
+     Single source of truth | Version 1.0 | 20 October 2026 | Target
+                           submission 10 December 2026
+
+Research question. How do numerical precision and LoRA rank interact to affect training
+efficiency, stability, and final quality of LLM fine-tuning on multi-GPU GH200 systems—and
+which numerical mechanisms explain the differences between LoRA and full fine-tuning?
+
+Project status. This is an implementation and research protocol, not a report of completed
+experiments. Numerical outcomes, speedups, and accuracy differences must not be represented
+as observed until there are traceable runs. Every specific configuration described as proposed
+requires pilot confirmation. Web documentation was checked on 20 October 2026; cluster
+installations and APIs must be checked again at execution time.
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+1. How to use this handbook
+This document answers three recurring questions: What exactly am I supposed to do? Why does it
+matter scientifically? How do I know my task is finished? Start with §2 for the research contract, §5 for
+repository/interfaces, §11 for the experiment registry, and §15–17 for your assigned role. Use §18 to
+diagnose failures. Square-bracket references such as [R03] link to the reading list in §21; [P0] denotes the
+team's original semester-project proposal, not an external publication.
+
+1.1 Reading paths
+  •     Person 1 — Model, LoRA, rank interaction: Read §§2–3, 5–7, 11.1–11.3, 12–13, 15, 19. Own the
+        canonical workload and rank-related scientific analysis.
+  •     Person 2 — Precision, FP8 and numerical errors: Read §§2–3, 5, 8, 11.2, 12–13, 16, 18. Own
+        precision modes, FP8 proof, and numerical diagnostics.
+  •     Person 3 — DDP, systems, full fine-tuning: Read §§2–3, 5, 9–11, 12–13, 17–19. Own cluster launch
+        correctness, GPU scaling, and FT controls.
+  •     All three: Read §4 (fixed choices and open decisions), §10 (required evidence), §14 (run records),
+        §20 (timeline), and §22 (publication and authorship).
+
+1.2 Labels used throughout
+  •     Verified documentation: An external source currently states the technical fact and a reference is
+        supplied. This does not prove that the installed DeltaAI environment behaves identically.
+  •     Team design choice: A reproducible protocol selected for this project, possibly subject to a dated
+        decision log.
+  •     Pilot-dependent: A numerical value or design that must be frozen after a short feasibility run.
+  •     Hypothesis: A prediction to test, not a result.
+  •     Acceptance test: Observable behavior that must pass before another experiment uses the
+        component.
+  •     Fallback: A narrower scientifically honest option if the primary plan fails.
+
+1.3 Non-negotiable rules
+  1.    Do not label a run “FP8 training” unless the exact FP8-capable operations, formats, scaling recipe,
+        and profiler evidence are recorded.
+  2.    Do not change the base checkpoint, tokenizer, processed dataset, objective, data order, or validation
+        function within an experiment matrix. Changes require a new study ID.
+  3.    Do not treat matching loss curves as proof of matching computation, or higher throughput as proof
+        of better scientific quality.
+  4.    Do not remove failed, NaN, OOM, or skipped-step runs from the ledger. Record them as outcomes,
+        with diagnostics.
+  5.    Do not compare raw LoRA A/B gradients with full-FT weight gradients as if they were the same
+        parameterization. Project to corresponding effective weight space.
+  6.    Do not infer causal mechanisms from correlation alone. Use fixed-checkpoint/fixed-batch controls
+        and perturbation or intervention experiments.
+
+
+
+
+                                                                           DipDesk • Working research protocol | Page 2
+                                                                     DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+  7.      Never alter a completed run's YAML/config/hash in place. Generate a new run ID when changing
+          any protocol dimension.
+  8.      Share one training code path and a single central logging schema; don't create different scripts for
+          different teammates' precision experiments.
+
+
+2. Scientific purpose and contribution
+2.1 What changed from the original project
+
+The September 28 proposal, LoRA vs. Full Fine-Tuning in Distributed Transformers [P0], centered on the
+relative memory, gradient communication, throughput, and scaling costs of LoRA versus full FT, with
+RoBERTa/Qwen, 1/2/4 GPUs, rank sweeps, and interconnect ablations. Its original hardware section specified
+A100s. Professor feedback changed the hardware requirement to DeltaAI Grace Hopper and suggested
+repeating the same LoRA fine-tuning workload using FP32, BF16, FP16, and FP8, watching training and
+validation losses. The current research question adds a controlled rank × precision interaction and a modest
+numerical-mechanism explanation. The new core is not “LoRA reduces all-reduce bytes,” which follows
+directly from training fewer parameters.
+
+2.2 Primary research objectives
+
+O1 — Learning behavior: quantify the effect of precision on training/validation cross-entropy, final held-
+out perplexity, divergence frequency, skipped updates, and time-to-target loss.
+O2 — Interaction: estimate whether the change in outcome from BF16 to FP8/FP16/FP32 itself changes with
+LoRA rank. This is different from asking whether larger rank improves quality.
+O3 — Performance: quantify end-to-end tokens/s, memory, optimizer update time, precision conversion
+overhead, and multi-GPU strong scaling.
+O4 — Mechanisms: determine whether measured loss changes are related to rounding/quantization error,
+gradient direction, scale saturation, skipped optimizer steps, and the relative size of the effective LoRA
+update.
+O5 — Comparison with full FT: perform enough full-FT reference experiments to distinguish LoRA-specific
+behavior from effects present in ordinary weight fine-tuning, without turning the project back into an
+enormous LoRA-vs-FT grid.
+
+2.3 Pre-registered hypotheses
+
+H1 — BF16 stability: BF16 mixed-precision LoRA will often follow FP32's loss trajectory more closely than
+FP16 does under the selected training regime because BF16 has more exponent range; this is not guaranteed
+and must be tested at each rank. [R09]
+H2 — FP8 quality/efficiency trade-off: FP8-capable matrix multiplications may improve steady-state
+throughput, but the added quantization and scaling can alter numerical behavior and may erase benefits on
+small GEMMs. [R04][R16]
+H3 — Precision × rank: changing rank will change at least one precision-induced difference in loss or
+training stability. The direction is unknown; larger rank should not be assumed to “fix” FP8.
+H4 — Mechanistic interpretation: paired fixed-checkpoint tests will identify a measurable error pathway
+behind at least one observed instability or loss difference; failure to identify a causal mechanism must be
+reported as a limitation rather than converted into a claim.
+H5 — Systems behavior: FP8 benefit on 4 GPUs depends on kernel coverage, conversion overhead, launch
+sizes, and DDP synchronization; speedups are not assumed a priori.
+
+
+                                                                            DipDesk • Working research protocol | Page 3
+                                                                      DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+2.4 What would count as a contribution?
+
+A simple set of rank-by-precision performance tables is a reproduction and characterization study. A
+stronger contribution is a statistically credible interaction that is traced to a specific numerical effect using
+matched states and an intervention. For example: “At rank 8, FP8 deviates more from BF16 after specific
+projection-layer scaling events; adjusting the scaling policy reduces the deviation without changing the data
+or training budget.” That example is illustrative and not an expected result. Prior FP8/LoRA literature
+already studies efficiency and quantization, so no novelty claim is valid before comparing the final
+observation to related work [R16–R18].
+
+2.5 Scope boundaries
+
+In scope: one pretrained causal LLM, one fixed tokenized corpus, ranks 8/16/32, four precision policies,
+matched seeds, 1 GPU for main sensitivity, 1/2/4 GPUs for selected benchmarks, a small full-FT comparison,
+and targeted numerical diagnostics.
+Out of scope unless all core figures are finished: >1 model families, huge hyperparameter grid,
+FSDP/ZeRO optimization study, multi-node scaling, RLHF/instruction tuning, arbitrary FP4/INT4 methods,
+new FP8 numerical algorithm, exhaustive end-user task benchmark suite.
+Publication caution: a course study can be scientifically valid without being novel enough for peer review;
+arXiv is not peer-reviewed acceptance.
+
+
+3. Technical foundations that every researcher must know
+3.1 Ordinary FT and LoRA mathematically
+
+For a pretrained matrix W0 in R^(d×k), full fine-tuning optimizes every element of W. Standard LoRA
+freezes W0 and learns A in R^(r×k), B in R^(d×r):
+
+h = W0 x + (alpha/r) B A x; delta-W = (alpha/r) B A.
+
+LoRA uses r(d+k) trainable weights instead of dk per adapted matrix. With common zero-B initialization,
+delta-W starts at zero even though A is nonzero [R01][R06]. “Rank” controls the adapter's maximum update
+rank, not the rank of the original pretrained matrix. With lora_alpha=r, alpha/r=1, so the explicit scalar is
+fixed. However A's distribution and induced update norms still depend on r. Treat any rank effect as the
+joint result of parameter count, initialization, and optimization—not pure geometric capacity alone.
+
+3.2 Precision formats and stability
+
+FP32 has 32 bits, BF16 and FP16 each use 16 bits but allocate exponent/mantissa bits differently, and
+common Hopper FP8 recipes use E4M3 for forward arithmetic and E5M2 for backward arithmetic. BF16's
+wide exponent range often makes it easier to train large networks than FP16. FP16 may underflow small
+gradients or overflow large values; dynamic loss scaling reduces—but does not eliminate—issues. FP8
+training involves per-tensor or finer-grained scaling and precision-specific kernels [R04][R09][R10].
+“Precision” is a policy over operations, weight/master copies, gradients, optimizer state and
+reductions—not a single tensor dtype.
+
+3.3 What “numerical mechanism” means
+
+A plausible mechanism must connect three components: (i) a measured numerical perturbation, (ii) a
+defined path into model updates or loss, and (iii) evidence that manipulating the factor changes the
+
+                                                                             DipDesk • Working research protocol | Page 4
+                                                                            DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+outcome while other conditions remain fixed. Examples: FP16 overflow causes GradScaler to skip optimizer
+steps; FP8 activation clipping changes a selected layer's output; differences in effective LoRA gradient
+direction accumulate into divergent adaptation trajectories. A difference in final validation loss alone
+cannot identify which of these occurred.
+
+3.4 Accuracy, quality, convergence, and perplexity
+
+For causal language modeling, token-weighted cross-entropy (natural log) is the primary quality metric.
+Perplexity = exp(cross-entropy) when the tokenization and evaluation protocol are fixed. Because the
+corpus is Wikipedia-style text, this is not a measure of helpfulness or instruction following. Use “validation
+loss” and “held-out perplexity” rather than unsupported “LLM reasoning performance.” Plot training loss
+against processed training tokens as well as optimizer updates; plot validation loss against the same
+checkpoints and wall-clock training time.
+
+3.5 Two different kinds of precision comparison
+
+End-to-end policy comparison: FP32 eager versus BF16 AMP versus FP16 AMP versus FP8 TE or torchao.
+This answers the practical question “what happens if I deploy this training policy?” but mixes numerical
+format and backend effects.
+Backend-matched numerical control: TE BF16 versus TE FP8, with converted layers, weights, input
+sequence, and optimizer semantics matched. This more cleanly isolates a FP8 quantization effect. You need
+both; do not use end-to-end results alone to make causal claims about bit width.
+
+
+4. Frozen decisions, open questions, and change control
+4.1 Working protocol (freeze after pilots)
+           Design axis                     Proposed primary choice             What must be confirmed
+
+                                           Qwen/Qwen2.5-1.5B base, not         commit/revision, access, exact
+           Base model
+                                           instruction variant [R12]           module names
+
+                                           next-token prediction / causal      correct label shifting and token
+           Objective
+                                           LM                                  counts
+
+                                           Salesforce/wikitext,                exact split, revision, processing
+           Data
+                                           wikitext-103-raw-v1 [R13]           hash
+
+                                                                               stable memory; FP8 shape
+           Sequence length                 512 tokens
+                                                                               alignment
+
+                                                                               actual adapted module count
+           LoRA targets                    q_proj, v_proj
+                                                                               and names
+
+                                                                               all targeted matrices
+           LoRA ranks                      8, 16, 32
+                                                                               compatible
+
+                                                                               control scaling and
+           Alpha/dropout                   alpha=rank, dropout=0
+                                                                               stochasticity
+
+                                           AdamW with FP32 moments
+           Optimizer                                                           optimizer state dtype recorded
+                                           where supported
+
+           Initial LoRA LR                 2e-4                                stable BF16 pilot; then freeze
+
+           Warmup/schedule                 5% warmup; cosine decay             total steps fixed and saved
+
+                                                                               memory, DDP accumulation
+           Global effective batch          32 × 512-token sequences
+                                                                               precision
+
+
+
+                                                                                  DipDesk • Working research protocol | Page 5
+                                                                               DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+            Design axis                         Proposed primary choice            What must be confirmed
+
+                                                800 successful optimizer           whether loss change is resolved
+            Training budget
+                                                updates, initially                 in pilot
+
+                                                                                   total token denominator
+            Evaluation                          every 100 successful updates
+                                                                                   consistent
+
+                                                                                   random sources and order
+            Seeds                               0, 1, 2
+                                                                                   reproducible
+
+                                                                                   available queue and
+            GPU configurations                  1-GPU core; 1/2/4 scaling subset
+                                                                                   accounting budget
+
+                                                PyTorch AMP; TE FP8 with TE-       actual installed API and layer
+            Precision backend
+                                                BF16 control                       support
+
+
+The values in this table are design proposals, not magically optimal hyperparameters. Use pilot evidence to
+select and date-freeze them. If 800 steps is too short to distinguish convergence behavior, extend the same
+schedule for all study cells; if too long, shorten for all. Comparisons of different ranks may deserve equal
+token budget as the primary fairness principle; equal compute budget can be a secondary efficiency
+analysis.
+
+4.2 Decisions still requiring an owner
+            Decision                 Owner                       Deadline                  Evidence
+
+            Does the selected
+                                                                                           TE-BF16 output parity
+            Qwen checkpoint
+                                     Person 1 + Person 2         Oct 28                    and LoRA target
+            work with the chosen
+                                                                                           inventory
+            TE layer conversion?
+
+            Which TE version and                                                           pinned environment
+                                     Person 2                    Oct 30
+            FP8 recipe are usable?                                                         and profiler proof
+
+            What is the main                                                               loss and wall-time
+                                     Person 1                    Nov 2
+            update budget and LR?                                                          pilot plots
+
+            Are 1/2/4 GPUs
+                                                                                           Slurm log and device
+            available with correct   Person 3                    Oct 27
+                                                                                           topology
+            affinities?
+
+            Is FP32 full FT                                                                measured peak
+            memory-safe at           Person 3                    Nov 9                     memory + short loss
+            selected batch?                                                                trace
+
+            Are all benchmark
+                                                                                           median/IQR and
+            numbers stable across    Person 3                    Nov 14
+                                                                                           profiler trace
+            repeats?
+
+
+4.3 Change-control procedure
+
+Open decisions/ADR-###.md with: date, decision, options, test evidence, impact on comparability,
+affected experiment IDs, implementation owner, reviewer. A change to rank values, precision policy, TE
+conversion coverage, tokenizer, data packing, effective batch, update budget, LR, or evaluation warrants a
+new protocol revision. Old results remain archived; they are not merged with a new protocol unless
+explicitly modeled as a different condition. Freeze the primary matrix by November 5 or update the
+deadline in a team meeting and professor communication.
+
+
+
+
+                                                                                      DipDesk • Working research protocol | Page 6
+                                                                       DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+5. Shared system architecture and code contracts
+5.1 Repository map
+ DipDesk/
+  README.md               quick start, study status, reproducibility
+  requirements.lock        exact versions or environment export
+  configs/         base.yaml; fp32/bf16/fp16/fp8.yaml
+  decisions/         protocol-change records
+  scripts/         setup, sbatch, smoke tests, matrix submission
+  src/
+   data.py          tokenization, deterministic global sampler
+   model.py           load frozen base checkpoint
+   lora.py         attach target adapters and audit trainables
+   te_conversion.py       layer conversion and parity checks
+   precision.py        precision policy/context manager
+   fp8_backend.py         TE recipe, eligible operations, telemetry
+   distributed.py       DDP/device/global batch/eval reductions
+   train.py         single shared training/evaluation runner
+   metrics.py         typed run logs and profiler hooks
+   diagnostics.py       paired-state numerical probes
+   checkpoints.py        atomic, complete save/resume
+  tests/          data, parity, gradient, DDP, dtype, resume
+  manifests/          immutable experiment manifests / run index
+  analysis/         notebooks/scripts, final figure sources
+  results/         small versioned summaries, NOT huge checkpoints
+  report/          paper, figures, tables, methods appendix
+
+
+5.2 Interfaces agreed on before integration
+
+Data contract: build_dataset(model_id, dataset_id, revision, seq_len, seed) ->
+DatasetBundle(train, val, test, tokenizer_hash, dataset_hash, token_counts) ; train examples are
+integer token sequences and valid labels/attention masks.
+Model contract: build_model(base_revision, backend, precision_mode, rank, alpha,
+target_modules) -> model, coverage_manifest; backend distinguishes eager and TE.
+Precision contract: build_precision_policy(mode) -> context, scaler_or_none, policy_manifest;
+no part of the training loop should call TE or AMP directly except through this component.
+Distributed contract: build_execution_context(world_size, effective_global_batch, microbatch)
+-> context(rank, local_rank, accumulation, sampler, reductions).
+Training contract: run(config) -> run_directory with immutable config.yaml, logs, training/eval
+metrics, checkpoint metadata, completion status.
+Diagnostics contract: probe(checkpoint, fixed_batch, selected_layers, modes) -> raw paired
+tensors/statistics plus plot-ready CSVs.
+
+5.3 Run-state machine
+
+PLANNED -> QUEUED -> RUNNING -> COMPLETED or FAILED_NUMERICAL / FAILED_OOM /
+FAILED_INFRA / INTERRUPTED. A restarted job keeps parent-run metadata and a restart attempt ID.
+COMPLETED means the declared successful optimizer-step budget and validation protocol finished with
+reproducible artifacts. An FP16 run with 800 attempted iterations but 20 skipped updates is not identical to
+one with 800 actual parameter updates: log both and predefine how extra attempts are handled.
+
+
+
+
+                                                                             DipDesk • Working research protocol | Page 7
+                                                                     DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+5.4 Shared metric files
+
+run.json includes IDs and hashes; train.csv logs
+attempted_step,successful_update,train_tokens_seen,loss_numerator,loss_denominator,loss,lr
+,grad_norm,scaler_value,optimizer_step_skipped,step_seconds,allocated_bytes; eval.csv logs
+successful_update,tokens_seen,val_loss_numerator,val_loss_denominator,val_loss,perplexity,
+eval_mode; system.csv logs timestamp,gpu_index,utilization,memory_used,power;
+coverage.json maps each model module to eager/TE, dtype policy, forward/backward GEMM eligibility
+and actual kernel evidence. Any metric that cannot be instrumented becomes null/NA with a clear reason,
+never silently zero.
+
+5.5 Working rules that prevent merge conflicts
+
+Person 1 owns data.py, model.py, lora.py, train.py. Person 2 owns precision.py, fp8_backend.py,
+and core precision diagnostic helpers. Person 3 owns distributed.py, batch scripts, performance profiling,
+and FT runner. Interface headers are co-designed on day 1; after that each branch can develop using
+toy mocks. PR reviewers: P2 reviews P1's TE/LoRA boundary, P1 reviews P2's integration results, P1/P2
+review P3's global-batch and metrics correctness. Run logs are immutable and never reprocessed without
+tracking analysis code revision.
+
+
+6. Dataset implementation and correctness
+6.1 Select and pin data
+
+Use the named Salesforce/wikitext source and wikitext-103-raw-v1 configuration [R13]. Download
+using a pinned dataset revision and store the raw cache in /projects or /work rather than repeatedly
+fetching within jobs. DeltaAI's official storage guide distinguishes /u for home/scripts, /projects for shared
+durable project files, and /work/hdd or /work/nvme for job I/O; DeltaAI does not have a /scratch
+filesystem [R03]. Never move test text into a train split.
+
+6.2 Define one tokenization and packing policy
+  1.    Load tokenizer from the exact model revision; record tokenizer files and vocabulary hash.
+  2.    Tokenize source documents without fitting a new tokenizer. Explicitly decide whether to preserve
+        blank lines/headings; apply identical processing to all splits.
+  3.    Insert an EOS/document separator at article boundaries; never concatenate independent texts
+        without a documented boundary policy.
+  4.    Split/pack into fixed 512-token examples. Keep a reproducible tail policy (drop final incomplete
+        block or pad/mask it; choose once).
+  5.    For fixed-length causal LM, labels are the same token sequence with model-internal or explicit next-
+        token shifting according to the model's documented loss function; test on a tiny manually
+        constructed sequence.
+  6.    Cache token IDs and valid-target counts with a dataset version and SHA256 hash.
+  7.    Construct global permutation of training example indices per seed, then distribute the resulting
+        global batches across ranks; a world-size change must not change the set of 32 examples in a
+        corresponding effective update.
+
+                                                                           DipDesk • Working research protocol | Page 8
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+  8.    Evaluate validation data deterministically with no shuffle, correct all-rank or single-rank token
+        weighting, and no drop-last exclusion.
+
+6.3 Data acceptance tests
+  •     Manual five-token example: calculate cross-entropy by hand or with a simple standalone reference
+        and compare to training criterion.
+  •     Same seed and config -> identical first 10 effective global batches, regardless of GPU count (except
+        allowed deterministic order-of-accumulation differences).
+  •     No tokenized validation/test sample is constructed using training-source indices.
+
+  •     No leakage from train into validation due to a packing operation that crosses split boundaries.
+  •     Masked/padded positions do not contribute to the validation denominator.
+  •     Sanity table includes source row counts, non-empty texts, processed token counts, example counts,
+        hashes, and sample indices.
+
+6.4 Miniature debug data
+
+Keep tests/fixtures/tiny_corpus.jsonl with 10 short distinct strings, a deterministic tokenizer result, and
+a precomputed expected attention-mask/label representation. Unit tests must run on CPU with this fixture.
+Run heavy dataset preparation once, not from each Slurm job. For performance measurements, ensure data
+are already local/cached so that the benchmark measures computation rather than network or
+preprocessing.
+
+
+7. Qwen, LoRA, and training loop implementation
+7.1 Loading and module audit
+
+Load Qwen/Qwen2.5-1.5B (base model) [R12], pin revision. Dump the named_modules() hierarchy,
+parameter count, attention projection shapes, tie-weights status, and layer dtypes. Verify model hidden
+sizes and projection names empirically rather than trusting a diagram. Set use_cache=False for training if
+model configuration requires it. Avoid device_map="auto" for multi-process DDP; each process should
+own its explicit device.
+
+7.2 LoRA injection and checks
+
+Create LoraConfig(task_type="CAUSAL_LM", r=r, lora_alpha=r, lora_dropout=0.0, bias="none",
+target_modules=["q_proj","v_proj"], use_rslora=False) and apply to the base. Print exact
+names/shapes/count of trainable tensors, including all adapters. Confirm pretrained W0 and any unwanted
+heads remain frozen. With default zero-B initialization, adapted model logits before training should match
+the unadapted base within the same numerical backend's rounding tolerance [R06]. Do not use
+merge/unmerge as a prerequisite for TE layers: PEFT documents that merge/unmerge are not supported for
+TE LoRA at the time of checking [R07].
+
+
+
+
+                                                                          DipDesk • Working research protocol | Page 9
+                                                                                     DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+7.3 Training loop, pseudocode only
+ # DESIGN PSEUDOCODE: adapt to pinned PyTorch/TE/PEFT APIs and test each branch.
+ seed_all(config.seed + rank_specific_init_offset)
+ ctx = build_execution_context(config)
+ model, coverage = build_model(config)
+ opt = AdamW(trainable_params(model), lr=config.lr, ...)
+ policy = build_precision_policy(config.precision)
+ for effective_batch in fixed_global_batch_stream(...):
+   opt.zero_grad(set_to_none=True)
+   for micro_idx, micro in enumerate(split_for_rank_and_accumulation(effective_batch)):
+      ddp_sync = (micro_idx == last_micro_idx)
+      with ctx.sync_if_last(ddp_sync):
+        with policy.forward_context():
+          logits, loss_sum, valid_tokens = forward_loss(model, micro)
+          scaled_mean = normalized_loss_for_global_batch(loss_sum, valid_tokens, ctx)
+        policy.backward(scaled_mean)
+   policy.unscale_once_if_needed(opt) # AFTER all microbatches
+   grad_norm = clip_grad_norm_(trainable_params(model), 1.0)
+   did_step = policy.optimizer_step_and_update_scaler(opt)
+   if did_step:
+      scheduler.step(); successful_update += 1
+   write_train_record(...)
+   if should_validate(successful_update): evaluate_common_val(...)
+   if should_checkpoint(successful_update): save_atomic_state(...)
+
+
+In a real implementation, gradient normalization must be mathematically correct when valid token
+counts vary across microbatches/ranks, and the scaler-step detection needs a reliable method; no generic
+pseudo-API above is guaranteed to exist. If every full-length microbatch has an equal number of valid
+targets, divide each microbatch loss by the accumulation count; if token counts vary, weight losses by global
+valid tokens and account for DDP gradient averaging. Write tests to verify single-GPU and multi-GPU
+gradients against a serial effective batch. See PyTorch AMP/DDP guidance [R08][R09].
+
+7.4 Checkpoint contents
+
+For reliable resumption, save adapter/model state, optimizer, scheduler, FP16 scaler (if used), FP8
+recipe/scaling history if needed by the backend, CPU/CUDA RNG state per rank, sampler/global example
+cursor, successful-update and attempted-step counters, config/hash, and library version details. Use
+temporary filename then atomic rename (where supported); validate an interrupted/resumed training run
+against a continuous control. Saving only LoRA adapter weights is sufficient for inference handoff, not
+sufficient for exact training resume.
+
+7.5 Training acceptance tests
+  •     requires_grad flags and actual grad tensors match planned adapted modules; initial B is zero.
+  •     One tiny batch can be overfit quickly in BF16; debug objective and backprop before full data.
+  •     A resumed 30+20-update run approximates a continuous 50-update run within expected
+        reproducibility settings.
+  •     Validation denominators stay constant across precision modes.
+  •     Losses are logged before formatting/rounding, not as three-decimal displays.
+
+  •     r=8,16,32 have correctly scaled but different parameter counts; no rank is accidentally ignored.
+
+
+
+
+                                                                                          DipDesk • Working research protocol | Page 10
+                                                                     DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+8. Implementing four precision policies correctly
+8.1 FP32 reference policy
+
+Use FP32 trainable parameters, activations, gradients and optimizer state wherever the selected backend
+supports them. Disable CUDA TF32 approximations (such as relevant PyTorch matmul/cudnn flags) and
+record them. Be aware that some fused backend choices may still use special kernels; log implementation.
+FP32 is an arithmetic reference, not automatically a perfect mathematical oracle. If the pretrained_model
+is loaded from a BF16 checkpoint and cast to FP32, it cannot regain any precision lost in the checkpoint;
+record source storage dtype.
+
+8.2 BF16 AMP policy
+
+Under torch.autocast("cuda", dtype=torch.bfloat16), supported forward operations may use BF16
+while sensitive operations stay in higher precision; optimizer/master copies can remain FP32. Do not call
+model.bfloat16() if the protocol promises FP32 master weights without verifying how that affects
+TE/PEFT. BF16 typically does not require FP16-style gradient scaling; confirm actual values and backend
+requirements. Record forward/backward kernel dtypes, parameter storage dtypes, and optimizer moments.
+
+8.3 FP16 AMP and gradient-scaling policy
+
+Use torch.autocast("cuda", dtype=torch.float16) with torch.amp.GradScaler("cuda") where
+supported [R09]. Multiply loss before backward; keep the scale unchanged across all accumulation
+microsteps; unscale once after full accumulation and before gradient clipping; scaler.step(optimizer)
+may skip an update if grads are nonfinite; then scaler.update(). Record scale before/after, skipped
+updates, nonfinite fraction, and attempted versus actual successful updates. A scaler value below one is
+possible; never assume scale only increases. Pre-register whether an FP16 run is declared unstable after a
+repeated, fixed number of skipped steps or nonfinite checks; do not rescue only the configurations that
+perform badly.
+
+8.4 FP8 policy: what is actually executed?
+
+Transformer Engine [R04][R05] provides FP8-capable matrix multiplication layers. Hopper FP8 recipes
+typically use E4M3 in forward and E5M2 in backward with dynamic/delayed scaling, while retaining higher
+precision in normalization, softmax, optimizer moments, and unsupported operations. In current TE docs,
+transformer_engine.pytorch.autocast is the preferred API and fp8_autocast is deprecated [R05];
+exact signatures differ across installed versions. Explicitly record the recipe class, amax history length, scale
+update rule, layer coverage, and dtypes for each operation.
+
+Critical design split: There are two precision targets in a LoRA model: the frozen backbone matrix
+multiplications and the small trainable adapter paths. If only low-rank adapter GEMMs run in FP8, their
+sizes may be too small to benefit. For the performance question, target eligible large backbone matrix
+multiplications; for the numeric-effects question, isolate adapter-path precision as an optional ablation. This
+distinction follows the concern highlighted by FALQON [R16].
+
+8.5 Recommended FP8 integration sequence
+  1.    Toy proof: run a TE Linear 768×768 or another supported aligned size in TE BF16 and TE FP8;
+        compare forward results, backward results, and trace kernels.
+
+
+                                                                          DipDesk • Working research protocol | Page 11
+                                                                                         DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+  2.     Module coverage mapping: for every target Qwen linear, write name, shape, bias, weight layout,
+         whether TE replacement is supported, whether PEFT can attach, and whether a real FP8 GEMM
+         appears in profiling. TE documentation notes shape/alignment restrictions (dimensions divisible by
+         16 for FP8 Linear in cited versions) [R04].
+  3.     Conversion correctness: copy the original pretrained tensors into converted TE layers with
+         checked orientation/shape/bias. TE BF16 outputs should match eager BF16 within specified
+         numerical tolerances on fixed inputs. Establish tolerances empirically and report maximum/median
+         errors; do not choose tolerance after viewing final study results.
+
+  4.     Adapter injection: attach PeftModel to TE modules, check TeLinear dispatch support, verify
+         frozen parameter flags, and ensure optimizer only sees intended adapter parameters [R07].
+
+  5.     Context placement: use TE autocast around forward as recommended; backward outside context
+         inherits the policy [R05]. Do not replace the whole model by calling .to(torch.float8_e4m3fn).
+  6.     Scaling telemetry: capture amax/scale/overflow/saturation where accessible in pinned TE version;
+         if inaccessible, explicitly record missing telemetry and use external paired-error measurements
+         instead.
+  7.     Profile proof: capture CUDA/Nsight/PyTorch-profiler kernel evidence and record name, call count,
+         shapes, and duration; demonstrate actual FP8 kernels rather than relying only on configuration.
+  8.     Controlled TE BF16: turn FP8 recipe off with the same converted TE modules, training loop, and
+         initial weights. This is essential to isolate a format effect from TE module conversion and kernel
+         fusion.
+  9.     End-to-end smoke: 50 training updates on Qwen r=16, valid loss, save/resume, stable optimizer
+         update path.
+
+  10.    Version lock: save pip freeze, module list, nvidia-smi, compile/CUDA versions, and the precise
+         TE API call; link this to every run.
+
+8.6 Illustrative TE example (NOT a drop-in Qwen patch)
+ # Stand-alone API example only. Verify with the installed Transformer Engine version.
+ import torch
+ import transformer_engine.pytorch as te
+ from transformer_engine.common.recipe import DelayedScaling, Format
+
+ layer = te.Linear(768, 768, bias=False).cuda()
+ x = torch.randn(1024, 768, device="cuda", dtype=torch.bfloat16)
+ recipe = DelayedScaling(fp8_format=Format.HYBRID, amax_history_len=16)
+
+ with te.autocast(enabled=True, recipe=recipe):
+   output = layer(x)
+ loss = output.float().square().mean()
+ loss.backward() # outside autocast, as advised by TE docs
+
+
+This example proves neither LoRA correctness nor real Qwen FP8 coverage. It is only a prototype
+component. The supported code/configuration must be verified on a DeltaAI allocation with the pinned TE
+version and profiler evidence.
+
+8.7 TorchAO alternative and why it is a separate study revision
+
+torchao.float8.convert_to_float8_training(...) can convert eligible torch.nn.Linear modules to float8
+training layers, with selectable scaling recipes [R11]. It may be easier to integrate with standard PyTorch
+modules than TE, but it has distinct recipes/kernels/performance overhead. A TE-FP8 result cannot silently
+be replaced by torchao FP8 inside the same precision cell while pretending the backend is unchanged. Use a
+
+                                                                                             DipDesk • Working research protocol | Page 12
+                                                                                 DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+separate backend=torchao block or a named fallback study. Record module filter rules (for example
+in/out features multiples of 16), compilation settings, and supported forward/backward operations.
+
+8.8 FP8 and BF16 parity thresholds
+
+Establish meaningful error metrics on fixed outputs: L_inf, relative L2 (avoid dividing by tiny zero norms),
+per-token cross-entropy delta, cosine of aligned parameter gradients, and proportion of elements at the FP8
+representable boundary. Do not require bitwise equality. For TE BF16 versus eager BF16, large
+discrepancies before training are a conversion bug until explained. For FP8 versus TE BF16, small nonzero
+differences are expected; your job is to quantify and localize them, not tune them away.
+
+
+9. Distributed execution on DeltaAI
+9.1 Hardware facts and allocation constraints
+
+NCSA documents four GH200 superchips per compute node, each comprising a Grace CPU and H100 GPU
+with 96 GB HBM3 [R02]. The four GPUs are interconnected by NVLink within a node, and Slurm ghx4 is the
+normal batch queue [R02][R03]. The ghx4-interactive partition is for short tests, not the whole
+experiment matrix. Published PyTorch environment documentation currently lists named modules
+including python/miniforge3_pytorch/2.10.0, but select and test versions on the system rather than
+pinning a version solely from a screenshot [R03]. Do not assume NERSC Perlmutter paths, A100 topology,
+or a $SCRATCH filesystem apply to DeltaAI.
+
+9.2 Slurm minimum verification
+ # Execute after allocation approval; replace account and paths.
+ accounts
+ sinfo -s
+ module avail python/miniforge3_pytorch
+ srun --account=YOUR_ACCOUNT --partition=ghx4 \
+  --nodes=1 --ntasks=1 --gpus-per-node=1 \
+  --cpus-per-task=8 --time=00:20:00 --pty bash
+ module load python/miniforge3_pytorch/2.10.0
+ conda activate base
+ python -c 'import torch; print(torch.__version__, torch.cuda.is_available())'
+ nvidia-smi
+ nvidia-smi topo -m
+
+
+Save command output; ensure all checks run on the compute node. Resource flags may be adjusted to
+current site policy. For production, write batch scripts under version control; jobs should not depend on
+hidden variables set in an interactive shell. [R03]
+
+
+
+
+                                                                                     DipDesk • Working research protocol | Page 13
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+9.3 Single-node four-GPU launch template
+ #!/bin/bash
+ #SBATCH --account=YOUR_ACCOUNT
+ #SBATCH --partition=ghx4
+ #SBATCH --nodes=1
+ #SBATCH --ntasks-per-node=1
+ #SBATCH --gpus-per-node=4
+ #SBATCH --cpus-per-task=32
+ #SBATCH --time=02:00:00
+ #SBATCH --job-name=dipdesk
+ #SBATCH --output=logs/%x-%j.out
+ set -euo pipefail
+ module load python/miniforge3_pytorch/2.10.0
+ conda activate base
+ # Activate tested isolated project dependencies if not in base.
+ srun torchrun --standalone --nnodes=1 --nproc_per_node=4 \
+  src/train.py --config configs/bf16.yaml
+
+
+Site Slurm options vary; test one short job and check that four distinct CUDA device IDs were assigned. One
+launcher process per node runs four torchrun workers; do not start four nested torchrun launchers
+accidentally. Set LOCAL_RANK device explicitly and initialize nccl process group. Note that one-node
+experiments test data parallelism, not multi-node network throughput.
+
+9.4 Global-batch equivalence
+
+Let microbatch M=2 sequences/device, number of workers N, accumulation A. Then effective batch
+B=M×N×A. For B=32: N=1 → A=16; N=2 → A=8; N=4 → A=4. Use same global list of sample IDs per
+successful update across world sizes. DDP averages gradients across ranks by default, and the
+accumulation loss normalization must preserve the single-GPU effective-batch gradient. DDP.no_sync()
+avoids all-reduce on intermediate microbatches, but the first forward/backward outside that context must
+perform the final synchronization [R08]. If token counts differ, normalize by the appropriate global token
+denominator rather than blindly divide by A.
+
+9.5 DDP correctness tests
+  •      Toy linear regression: compare serial global-batch gradients to 1/2/4-GPU gradient buffers after
+         accumulation, using a tight chosen tolerance.
+  •      Verify each effective global batch contains identical sample IDs across world sizes, without
+         accidental duplicate/drop.
+  •      Check all ranks receive the same initial model/adapters and agree on parameter checksum after one
+         optimizer update.
+  •      Validation: perform a single-rank deterministic evaluation or all-reduce summed negative log-
+         probabilities and token counts across ranks; never average per-rank means when token totals
+         differ.
+  •      Check one interrupted/resumed DDP job for identical data cursor and expected checkpoint contents.
+  •      Measure performance only after synchronization and warmup; exclude model download,
+         tokenization, compilation, and one-time TE cache initialization from steady-state throughput.
+
+9.6 Measuring scaling responsibly
+
+For fixed global batch and equal successful update count, speedup S(N)=T1/TN and efficiency E(N)=S(N)/N,
+where T denotes comparable time for a complete effective update or fixed number of total tokens. Report
+median and IQR over timed windows and repeated jobs if possible. With short 512-token sequences and
+
+
+                                                                         DipDesk • Working research protocol | Page 14
+                                                                        DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+only adapter gradients, DDP can be dominated by per-process overhead; an efficiency below one is data, not
+a failure. Profiler traces should separate compute, exposed NCCL work, optimizer work, conversion
+overhead and idle periods where possible. Distinguish GPU memory allocated versus reserved in PyTorch.
+
+
+10. Evidence and experimental validity checklist
+A result is publishable in a project report only if all five conditions hold: (1) its config and software revision
+are reconstructable; (2) its data and seed are known; (3) the expected number of valid tokens and successful
+updates are documented; (4) precision/backend/target-module coverage is verified; and (5) there is a saved
+raw log rather than only a screenshot of a chart. For systems claims add profiling and job resource
+information. For causal claims add matched-checkpoint controlled tests. For statistical claims add seed-level
+measurements, uncertainty and a transparent definition of how failures are counted.
+
+10.1 Evidence classes
+            Claim                                         Required evidence
+
+                                                          Same dataset/checkpoint/rank, matched seeds,
+            “BF16 converges similarly to FP32”
+                                                          training/validation curves, error/uncertainty
+
+                                                          nonfinite/skip/scale logs, frequency, consistent
+            “FP16 is unstable”
+                                                          stopping rule, seed counts
+
+                                                          TE/torchao version, recipe, eligible module list,
+            “FP8 was used”
+                                                          profiler kernels and shapes
+
+                                                          steady-state tokens/s, repeated timings, identical
+            “FP8 is faster”
+                                                          processed token count and backend control
+
+                                                          per-rank delta from reference precision and
+            “Rank interacts with precision”
+                                                          uncertainty, not only separate best-rank lines
+
+                                                          matched-state perturbation evidence plus
+            “Numerical mechanism explains difference”
+                                                          controlled intervention or falsification test
+
+                                                          matched model/objective/data, explicit distinct
+            “LoRA differs from full FT”
+                                                          LR, aligned effective weight-space comparisons
+
+
+10.2 Acceptance review before main 36-run grid
+
+Every team member signs off on: source checkpoint/revision hash; tokenizer and dataset hash; precision
+policy manifest; LoRA parameter count and target list; exact update/token budget; DDP global-batch
+equivalence; common evaluation; run schema; initial FP8 kernel proof; FP16 scaler checks; and 50-update
+smoke tests. Failing one item blocks only the affected precision cell, not independent work in other
+workstreams.
+
+
+
+
+                                                                              DipDesk • Working research protocol | Page 15
+                                                                   DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+11. Experiment registry: exactly what to run
+Experiments have permanent IDs. A configuration that diverges remains an observed outcome. Each
+experiment below has a question, controlled variables, execution sequence, measurements,
+deliverable, and completion gate. A pilot is not quietly promoted into the final matrix unless it uses the
+frozen protocol in full.
+
+X00 — One-GPU BF16 LoRA pilot (Owner: Person 1)
+
+Question: Can the selected Qwen base model actually learn on WikiText using your LoRA implementation,
+and how long does a realistic run take?
+Setup: BF16 AMP, rank 16, candidate LR 2e-4, sequence 512, global batch 32, first 50 then 200–300 successful
+updates; one GPU, one deterministic seed. Use the full validation function at periodic checkpoints rather
+than training loss alone.
+
+Procedure: (1) record hardware/software/model/data hashes; (2) inspect frozen/trainable tensor list; (3)
+overfit a tiny repeated minibatch; (4) run 50-step smoke; (5) resume from checkpoint; (6) run pilot with
+scheduled LR and validation; (7) calculate elapsed time per effective update, time spent on evaluation, peak
+allocated/reserved memory and checkpoint size; (8) decide core update budget for all later cells.
+Acceptance: correct causal loss labels, finite loss, no accidental backbone gradients, valid save/resume,
+stable processing of 32 sequences/update, loss evidence sufficient to choose a common training budget.
+Files: pilot_bf16_r16_config.yaml, pilot_train.csv, pilot_eval.csv, pilot_memory.csv,
+pilot_decision.md (budget, LR, why chosen).
+Common mistake: treating a constant training loss for 30 iterations as failed convergence without checking
+loss masking, LR and gradient count.
+
+X01 — Core precision × rank matrix (Owners: P1 seed 0, P2 seed 1, P3 seed 2)
+
+Question: Do rank and numerical precision interact in their effects on LoRA convergence, final validation
+loss, stability and efficiency? This is the primary study.
+
+                                                                               Seed owner /
+            Condition ID          Precision policy       Rank r
+                                                                               repetitions
+
+            X01-01                FP32                   8                     seeds 0,1,2 (P1,P2,P3)
+
+            X01-02                FP32                   16                    seeds 0,1,2 (P1,P2,P3)
+
+            X01-03                FP32                   32                    seeds 0,1,2 (P1,P2,P3)
+
+            X01-04                BF16                   8                     seeds 0,1,2 (P1,P2,P3)
+
+            X01-05                BF16                   16                    seeds 0,1,2 (P1,P2,P3)
+
+            X01-06                BF16                   32                    seeds 0,1,2 (P1,P2,P3)
+
+            X01-07                FP16                   8                     seeds 0,1,2 (P1,P2,P3)
+
+            X01-08                FP16                   16                    seeds 0,1,2 (P1,P2,P3)
+
+            X01-09                FP16                   32                    seeds 0,1,2 (P1,P2,P3)
+
+            X01-10                FP8                    8                     seeds 0,1,2 (P1,P2,P3)
+
+            X01-11                FP8                    16                    seeds 0,1,2 (P1,P2,P3)
+
+            X01-12                FP8                    32                    seeds 0,1,2 (P1,P2,P3)
+
+
+
+
+                                                                        DipDesk • Working research protocol | Page 16
+                                                                      DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+Frozen controls: pretrained model revision; dataset preprocessing and tokenizer hashes; objective; LoRA
+target modules; alpha/r policy; optimizer family and settings; LR scheduler and length; evaluation; effective
+global batch and number of processed target tokens; GPU count (one GPU in X01); backend-matched FP8
+control is separate X02. The only intended primary factors are rank and precision. For each seed, initialize
+from the same base checkpoint and matching seed schedule. Ranks necessarily have different-shaped
+adapter matrices; save init RNG state and exact adapter init method, and avoid falsely claiming that
+identical seeds make all ranks share identical adapter weights.
+
+Execution: First run seed 0 across all 12 cells and audit token counts/failures; then freeze the manifest and
+allow all three owners to execute their own 12 cells concurrently as allocations allow. Explicitly mark seed-0
+reruns replacing pilot results only if they share the final manifest exactly. Start with short validation runs
+for every cell, then full runs. For each job, verify first minibatch fingerprint, logged unique ID and
+generated precision coverage file. Store a final checkpoint and intermediate checkpoints at the same
+successful-update numbers.
+
+Primary outcomes: validation loss over training tokens; final validation loss; held-out perplexity if test
+usage approved at project end; divergence and skipped-step incidence; wall-clock time-to-prespecified
+target validation loss; throughput; peak memory. Time-to-target threshold should be chosen from a
+preliminary independent BF16 result and frozen before viewing the comparative full-matrix results; report
+censored runs that never reach target.
+
+Analysis: Calculate per-seed paired differences, e.g. D(r, FP8) = val_loss(r, FP8) - val_loss(r, BF16) and
+compare D across r=8,16,32. This is the direct evidence for interaction; the absolute loss at a rank conflates
+ordinary rank-capacity effects. Plot rank × precision matrix, loss-curve bands, and a table of
+nonfinite/skipped results.
+
+Deliverables: 36 run records or a transparent gap/failure ledger; raw CSVs; central X01_manifest.csv;
+X01_interaction.csv; plotted training/validation trajectories; a precision-by-rank heatmap; a 1–2 page
+summary separating observation from interpretation.
+Gate: all attempted conditions trace to input manifest and run directory, evaluation denominator
+consistent, at least one valid seed per cell or failure documented; three seeds per cell is the target, not a
+reason to fabricate complete statistical evidence if allocation prevents it.
+
+X02 — FP8 implementation validity and TE BF16 control (Owner: Person 2; integration: Person 1)
+
+Question: Are FP8 results actually due to precision differences, or due to model conversion/altered
+kernels/unsupported layers?
+
+Design: Three arms on identical model state and fixed minibatch: A = eager BF16, B = TE BF16 converted, C =
+TE FP8 converted. For temporal training comparison, run identical seeds/update budgets at r=16 in B and C
+(at least one seed, more if budget permits). This separates A→B backend conversion effects from B →C FP8
+numerical effects.
+
+Procedure: (1) enumerate every torch.nn.Linear candidate and exact TE replacement; (2) construct
+converted TE module and copy original weights; (3) verify parameter counts and values after conversion;
+(4) apply LoRA adapters using supported PEFT dispatch; (5) measure A/B logit/loss difference before any
+optimizer update; (6) measure B/C logit/loss difference; (7) run backward on same loss, inspect adapter
+gradients and scale telemetry; (8) profile one steady-state batch, record FP8 kernels; (9) run a 50-step smoke
+and matched TE BF16/FP8 training pair.
+
+
+                                                                           DipDesk • Working research protocol | Page 17
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+Outputs: X02_layer_coverage.csv, X02_parity.csv (max abs, relative L2, loss delta, cosine),
+X02_profile.trace.json, X02_kernel_evidence.md, X02_50step_pair.csv.
+Gate: clear proof that eligible relevant matmuls executed in FP8 on GH200; no inexplicable TE-BF16/eager
+mismatch; correct LoRA trainable weights; machine-readable recipe/settings.
+Failure policy: if TE+PEFT unsupported on selected layer, document affected names, attempt the
+alternative approach under a distinct revision, then ask the professor to accept a smaller FP8-probed
+subnetwork if necessary. Never relabel a BF16 run FP8.
+
+X03 — Rank-linked numerical mechanisms (Owner: Person 1)
+
+Question: Are precision errors larger relative to the LoRA update at some ranks, and does adapter
+parameterization make gradients less aligned?
+
+Design: Select fixed checkpoints from the main study at ranks 8/16/32 (initial, early, middle and final), and a
+shared fixed validation minibatch. For each relevant checkpoint, compare TE-BF16 versus TE-FP8 at the
+same parameter values; also inspect within-precision trajectories. Do not directly compare separate-rank A
+tensor coordinates, because shape and dimension change. Instead map adapter effects to a common original
+projection weight shape: delta-W=(alpha/r) B A.
+
+Measure: (a) Frobenius norm of delta-W; (b) norm delta-W / norm W0; (c) norm of gradient or one-step
+effective update in W-space; (d) cosine between effective weight-space update directions for precision
+policies on the same checkpoint; (e) rank-specific changes in logits and validation loss; (f) adapter A/B grad
+distributions and zero/nonfinite fractions. Be explicit that at initialization B=0, certain adapter grads may be
+zero by design, so first-step behavior is unusual.
+
+Procedure: (1) choose 2–4 representative projection layers by preregistered rule (e.g. early/middle/late,
+attention Q/V); (2) derive delta-W with correct scaling; (3) obtain paired gradients/updates on identical fixed
+minibatches; (4) apply no optimizer step for immediate-error comparison; (5) perform an optional single
+controlled optimizer update in cloned states to quantify update error; (6) test whether a different rank
+shows consistently different normalized errors across seeds/layers.
+
+Outputs: X03_rank_deltaW.csv, X03_gradient_alignment.csv, X03_rank_mechanism.png,
+X03_rank_notes.md.
+Gate: results use paired checkpoint/input and common original weight-space axes; normalization uses
+same definition at every rank; no unsupported “larger ranks are numerically safer” conclusion based only
+on one curve.
+
+X04 — Precision stability and range diagnostics (Owner: Person 2)
+
+Question: When FP16 or FP8 behaves differently, is there measurable evidence of numerical range or
+scaling effects?
+
+Design: Use frozen-state probes and logs from X01, with especially careful comparison at the same seed and
+rank. FP16 records scaler statistics on every attempted update; FP8 records available amax/scale telemetry
+and saturation estimates on representative eligible layers. Add one intervention, if a concrete candidate
+issue appears (e.g., change an FP8 scaling-recipe parameter with all else held fixed); record the intervention
+as a separate X04 arm, not a new X01 condition.
+
+
+
+
+                                                                          DipDesk • Working research protocol | Page 18
+                                                                      DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+Measure: FP16 scale_before, scale_after, skipped-update indicators and nonfinite gradient counts; FP8
+per-layer amax/scale at selected checkpoints, proportion near representable extremes, B/C TE forward-error
+distribution, gradient cosine/norm ratio, logit and token-loss deltas.
+
+Procedure: (1) choose fixed early/middle/late checkpoints and a constant minibatch; (2) call analysis
+functions without updating params; (3) collect all dtypes and normalization policies; (4) plot amax/scale and
+forward error against layer index; (5) align numerical spikes with changes in the loss curve without
+assuming causality; (6) select one prewritten alternative explanation and test whether an intervention
+changes the result.
+
+Outputs: X04_fp16_skips.csv, X04_fp8_scaling.csv, X04_error_by_layer.csv,
+X04_diagnostic_plots/, X04_mechanism_assessment.md with evidence for/against each proposed
+mechanism.
+Gate: at least two independently interpretable plots based on real measurement; any unobservable TE
+internal state is named as a limitation; intervention causal language used only if design supports it.
+
+X05 — 1/2/4-GPU scaling benchmark (Owner: Person 3)
+
+Question: On GH200, how do precision and data-parallel scale interact in practical training throughput
+when global work is held fixed?
+
+            ID                Precision         Rank              GPUs                Target
+
+                                                                                      baseline step
+            X05-A             BF16              16                1                   time and
+                                                                                      throughput
+
+                                                                                      two-worker
+            X05-B             BF16              16                2                   strong-scaling
+                                                                                      point
+
+                                                                                      four-worker
+            X05-C             BF16              16                4                   strong-scaling
+                                                                                      point
+
+                                                                                      FP8
+            X05-D             FP8               16                1                   compute/conversi
+                                                                                      on baseline
+
+                                                                                      FP8 two-worker
+            X05-E             FP8               16                2
+                                                                                      scaling point
+
+                                                                                      FP8 four-worker
+            X05-F             FP8               16                4
+                                                                                      scaling point
+
+
+Protocol: Use fixed effective global batch and identical input sample IDs, model state, sequence length,
+number of measured effective updates, and precision-specific backend. Perform 20–50 warmup updates
+(including lazy compilations) then at least 100–200 timed effective updates if allocation permits. Report
+sample tokens/s, effective-step median, p25–p75, peak allocated/reserved memory, GPU utilization if
+collected, observed NCCL events and exposed communication time. Use 3 independent timed measurements
+or job repeats where feasible; log exclusivity/shared-node status and clock variation.
+
+Procedure: (1) confirm DDP gradient parity on toy model; (2) run 1/4-GPU BF16 10-step integration; (3) run
+2 GPU and verify global-batch equivalence; (4) repeat for TE-FP8 with coverage manifest; (5) run steady-
+state benchmark after warmup; (6) extract trace and compute S(N), E(N) using equal-work T; (7) inspect any
+slowdown rather than deleting it.
+
+
+                                                                          DipDesk • Working research protocol | Page 19
+                                                                      DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+Outputs: X05_scaling.csv, X05_step_times.csv, X05_profiler_traces, X05_speedup_efficiency.png,
+X05_scaling_notes.md.
+Gate: fixed logical workload verified across GPU counts, profiler timing boundaries documented, and
+repeated timings sufficiently stable to support reported differences.
+Interpretation guard: changes in global effective batch invalidate standard strong-scaling claims; don't
+compare per-GPU-only samples/s without multiplying by active workers and accounting for global steps.
+
+X06 — Limited full fine-tuning control (Owner: Person 3)
+
+Question: Are numerical stability and update-space effects observed only in LoRA, or also in ordinary full
+fine-tuning?
+
+Minimum: Full FT FP32 and BF16, same pretrained checkpoint/dataset/objective/sequence length/global
+batch, short fixed budget (e.g., 200 successful updates) and learning rate tuned or justified for full FT. One
+seed is baseline feasibility; add paired seeds if compute permits. Train LoRA rank 16 using matched data
+order and common evaluation for the same number of updates, but be transparent that method-specific LR
+may differ.
+
+Procedure: (1) estimate full-FT model+gradient+AdamW memory, then measure actual HBM on GH200; (2)
+choose max_steps, LR, checkpoint points before quality comparison; (3) verify all intended full-FT weights
+receive gradients; (4) run 30-step smoke; (5) complete FP32/BF16 references; (6) evaluate using the same
+common evaluation function; (7) compare loss-time, memory and selected per-layer effective weight
+updates with LoRA.
+
+Outputs: X06_ft_config.yaml, X06_ft_train_eval.csv, X06_ft_memory.csv,
+X06_method_comparison.png, X06_limits.md.
+Gate: both full-FT arms have traced successful runs or an honest documented resource limitation.
+Caution: a higher final quality from full FT after 200 steps doesn't establish a universal upper bound;
+different LR/optimizer budgets matter. Full FT FP8 is a stretch and cannot be inferred from FP8 LoRA.
+
+X07 — Mechanism falsification / intervention (Joint; lead depends on finding)
+
+Question: Can the team experimentally distinguish a numerical cause from a coincidental correlation?
+
+Choose the single most reproducible surprising difference from X01–X04. Pre-register two rival
+mechanisms and select one practical intervention that targets one but not the other. Examples: change FP8
+delayed-scaling amax history length; compare identical TE BF16/FP8 paths with/without a specific eligible
+projection (separate study condition); alter FP16 loss-scaler initialization solely in a diagnostic run. Avoid
+changing many parameters simultaneously.
+
+Require: baseline reproduction on at least two seeds if available; paired checkpoint input; pre-registered
+directional prediction; logged intervention; same task/total tokens; change in error mechanism as well as
+ultimate loss. If the intervention produces no effect or the finding isn't reproducible, state so.
+
+Outputs: X07_intervention_plan.md, X07_control_vs_intervention.csv, X07_result.png,
+X07_conclusion.md.
+Gate: either a supported mechanism with stated caveats, or a clearly documented negative/falsification
+result.
+
+
+
+
+                                                                           DipDesk • Working research protocol | Page 20
+                                                                     DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+X08 — Optional second dataset / model validation (Owner assigned after core freeze)
+
+If and only if X01–X07 essential outputs are secure, test a second text domain (or another feasible model)
+under two ranks × two precision policies, selecting the four arms that probe the main result. Freeze the
+new dataset protocol; report the exact transfer claim tested. Do not automatically treat a second WikiText
+partition as an independent domain. This test is a generalization check, not a replacement for missing core
+experiments.
+
+Outputs: X08_manifest.csv, X08_results.csv, X08_generalization.md.
+
+
+12. Metrics and quantitative analysis handbook
+12.1 Correct loss aggregation
+
+For a batch with N valid next-token targets, accumulate loss numerator as the sum of token negative log-
+probabilities and loss denominator as N. loss = numerator / denominator. At validation, sum both
+across examples/ranks before dividing. This avoids giving tiny tail batches equal weight to full batches. Log
+exact validation token count at every checkpoint; it must be constant. If using model-returned mean loss,
+multiply by its actual valid target count before reducing.
+
+12.2 Loss trajectory comparisons
+
+For X01 produce: (1) train loss by training tokens; (2) validation loss by successful optimizer updates; (3)
+validation loss by wall-clock time; (4) final loss with seed-level values; (5) number of attempted/skipped
+steps. Smooth curves only for visualization and always retain unsmoothed values. If diverged, plot time of
+failure and last finite loss rather than dropping the series. A lower training loss with worse validation loss
+may indicate overfitting, excessive capacity, or a numerical artifact; diagnose rather than speculating.
+
+12.3 Paired rank × precision interaction calculation
+
+At rank r and seed s let L(r,p,s) be final validation cross-entropy. Define D(r,p,s) = L(r,p,s)-L(r,BF16,s)
+for p∈{FP32, FP16, FP8}. Then examine D(8,p,s), D(16,p,s), D(32,p,s). A change in D across rank is the
+relevant interaction signal. For precision policies that fail, define failure outcome separately; do not invent
+a finite loss from the last checkpoint. An ANOVA/mixed model with precision × rank can be exploratory,
+but 3 seeds/cell provide limited power; prefer effect sizes, paired intervals and uncertainty visualization
+over unqualified p-values.
+
+12.4 Seeds and uncertainty
+
+Use paired seed IDs across precision/rank cells and a reproducible fixed data order per seed. Compute
+standard deviations across independent training runs, not across 800 highly correlated optimizer steps.
+For each effect, report the three individual paired differences and mean; a paired bootstrap over seeds gives
+illustrative uncertainty but is unstable at n=3. If reporting CIs, label low-sample limitations. Reproducibility
+over three seeds is more valuable than dozens of lightly varied hyperparameters. Conditional statements
+such as “in the tested configuration and seeds” are scientifically appropriate.
+
+12.5 Time-to-target
+
+Select target validation loss L* before examining all four precision results, ideally from independent early
+pilot data. For every run report time and tokens until first validation evaluation at/below target; this is
+
+                                                                          DipDesk • Working research protocol | Page 21
+                                                                           DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+interval-censored by evaluation frequency. For no-hit runs report “not reached” and the maximum budget,
+not infinite time or an invented estimate. Do not choose different targets for FP8 and BF16. Pair results by
+seed; do not compare by attempts when FP16 skipped updates.
+
+12.6 Throughput and timings
+
+Tokens/s = actual processed nonpadding training tokens divided by measured steady-state training
+seconds. Report whether this includes data loading, optimizer, DDP synchronization and TE scaling
+overhead. Primary end-to-end training throughput should include all of those during steady state; separate
+microbenchmarks can isolate kernels. GPU forward/backward timing should use CUDA events or
+synchronized profiler measurements. Beware asynchronous CUDA operations: Python wall time without
+device sync can appear artificially short. Report median/p25/p75 across warmed effective updates. GPU
+memory includes model, adapters, gradients, AdamW state, activations, and allocator reservations; list
+allocated and reserved separately. Energy/1k tokens is optional only if power logging is stable.
+
+12.7 Causal numerical diagnostics
+
+A forward error at same model state is an instantaneous perturbation; final validation deviation after 800
+updates is an accumulated optimization effect. They are related but not interchangeable. For normalized
+error use relative L2: ||y_p - y_ref||_2 / max(||y_ref||_2, epsilon) with explicit epsilon; cosine
+similarity is undefined if either vector is zero, so report NA. For A/B adapter gradients compare within same
+rank and shape; for cross-rank or FT comparisons map to same original W-space. Isolate error of frozen
+backbone output and error of adapter contribution separately where possible.
+
+12.8 Required figures, with questions they answer
+           Figure                        Exact contents                       Scientific question
+
+                                         train/val loss by update, 4          Does precision change
+           F1
+                                         precisions at r=16, 3 seeds          convergence?
+
+                                         3×4 heatmap of mean final val        Does rank change precision
+           F2
+                                         loss; annotated n/failures           sensitivity?
+
+                                         paired FP8−BF16 loss delta vs        Is there an interaction rather
+           F3
+                                         rank with all seed points            than a mere rank main effect?
+
+                                         validation loss vs wall-clock +      What is the efficiency–quality
+           F4
+                                         tokens/s & memory table              trade-off?
+
+                                         1/2/4 GPU throughput, S(N),          Does distributed scaling
+           F5
+                                         E(N), BF16 and FP8                   preserve precision benefit?
+
+                                         TE BF16 vs TE FP8 error by           Can a format-related numerical
+           F6
+                                         layer/checkpoint                     difference be localized?
+
+                                         FP16 scale/skip trace and FP8        Is a range/scaling instability
+           F7
+                                         amax/scale evidence                  present?
+
+                                         effective update norm/direction      Are adapter updates different
+           F8
+                                         across precision and rank            in original weight space?
+
+                                         selected full FT and LoRA loss +     Which findings appear method-
+           F9
+                                         effective-update comparison          specific?
+
+                                         intervention control vs              Is proposed mechanism
+           F10
+                                         treatment if run                     falsified or supported?
+
+
+
+
+                                                                               DipDesk • Working research protocol | Page 22
+                                                                      DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+12.9 Reporting zero and negative results
+
+If all precision policies yield nearly identical loss within uncertainty, report that as a measured robustness
+finding under the tested model, task and budget, then characterize efficiency. If FP8 is slower, show kernel
+sizes, conversion cost and profiler evidence. If a mechanistic hypothesis fails, include it in limitations.
+Workshop-quality science is not defined by having a positive result; it is defined by controlled,
+interpretable, reproducible evidence and an appropriately modest claim.
+
+
+13. Detailed numerical mechanism runbook
+13.1 Gradient-scaling audit for FP16
+
+Log attempted_step, successful_update, scale_before, scale_after, grad_norm_preclip,
+grad_finite, and step_skipped. With accumulation, don't change the scale within an effective batch. After
+unscale_, measure norms and clip. Define a documented method for skipped-step detection (e.g., a verified
+optimizer-step counter), because inferring skips from new_scale < old_scale is not always sufficient in
+custom loops. A run with many skipped updates has seen fewer effective parameter updates at a fixed
+attempt count; compare at matched actual updates and report wasted wall time.
+
+13.2 FP8 amax and saturation audit
+
+For each eligible target layer on a representative run, collect maximum absolute activation, any available
+scale and amax history, and statistics of values close to the representable boundary before and after
+conversion. The relationship between amax and actual clipping/saturation depends on the recipe; inspect
+the implementation rather than treating a high amax alone as proof of clipping. If TE does not expose a safe
+API for internal buffers, log layer inputs/outputs at a fixed checkpoint and reproduce quantization under
+the documented recipe in a controlled diagnostic copy.
+
+13.3 Frozen-backbone versus trainable-adapter error
+
+At one fixed layer decompose output into W0*x and scale*B*A*x. Measure the total and each component
+in BF16/FP8 on identical W/A/B/x. Since B starts zero, early errors mostly arise from backbone operations,
+and adapter gradients can still be affected by upstream representation error. This decomposition helps
+distinguish “FP8 errors in adapter matmul” from “FP8 errors in frozen backbone that propagate into LoRA
+optimization.” Implement only if your TE adapter can expose components without changing the forward
+operation used during the actual training runs.
+
+13.4 Cross-method update direction comparison
+
+At an identical pretrained W0, LoRA has an effective first-order induced change in W over one optimizer
+update deltaW_new - deltaW_old; full FT directly has W_new - W_old. Select the same projection
+matrices and common minibatch, then compare norm and cosine of these matrices after flattening. Be
+explicit that the optimizers have different parameterizations and step sizes, and that the comparison is
+descriptive, not proof that one approximates the other. For a closer gradient-based control, calculate the full
+weight-space gradient at a shared reference state and compare to a projection of the LoRA update into that
+space. Avoid a misleading direct cosine between vec(A) and vec(W).
+
+
+
+
+                                                                           DipDesk • Working research protocol | Page 23
+                                                                     DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+13.5 One-factor intervention design template
+
+Observed issue: state exact seed/rank/checkpoint/precision and numeric difference.
+Hypothesis M1: state an operational measurable mechanism.
+Alternative M2: state one competing explanation.
+Intervention: change exactly one relevant scaling/format policy or operation coverage feature.
+Prediction: say which diagnostic and validation outcome should move if M1 is correct.
+Controls: identical frozen checkpoint, mini-batch, backend, update schedule, seeds.
+Decision: results support, contradict, or fail to distinguish the mechanisms.
+Artifact: link to reproducible script and table.
+Without this sequence, call observations “consistent with” a mechanism, not “explained by” it.
+
+
+14. Experiment manifest, automation, and reproducibility
+14.1 Suggested run ID
+
+X01-qwen15b-wt103-r16-fp8-te-s1-g1-v1 is human-readable. Also store a UUID/Slurm job ID and
+SHA256 of canonical YAML. Filenames should never encode all metadata in place of the manifest. Reserve
+test results for final paper use; use validation during model selection.
+
+
+
+
+                                                                           DipDesk • Working research protocol | Page 24
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+14.2 Example immutable YAML schema
+  study: X01
+  protocol_version: v1
+  base_model:
+   id: Qwen/Qwen2.5-1.5B
+   revision: REQUIRED_PINNED_REVISION
+   tokenizer_revision: REQUIRED_PINNED_REVISION
+  dataset:
+   id: Salesforce/wikitext
+   subset: wikitext-103-raw-v1
+   revision: REQUIRED_PINNED_REVISION
+   tokenized_manifest_hash: REQUIRED_HASH
+   sequence_length: 512
+  method:
+   name: lora
+   rank: 16
+   alpha: 16
+   dropout: 0.0
+   target_modules: [q_proj, v_proj]
+   initialization: peft_default
+  precision:
+   mode: fp8
+   backend: transformer_engine
+   recipe: hybrid_delayed_scaling
+   recipe_version: REQUIRED_IMPLEMENTED_DETAILS
+  training:
+   global_batch_sequences: 32
+   microbatch_sequences: 2
+   effective_updates: 800
+   learning_rate: 0.0002
+   optimizer: adamw
+   scheduler: cosine_with_5pct_warmup
+   max_grad_norm: 1.0
+   validation_every_successful_updates: 100
+   seed: 1
+  distributed:
+   world_size: 1
+   gradient_accumulation: 16
+  logging:
+   save_checkpoints_at: [0, 100, 400, 800]
+   record_dtype_coverage: true
+   capture_failure_trace: true
+
+
+Do not manually edit an already executed configuration; produce a new immutable file. Distinct study IDs
+use different manifests; X02 needs an additional backend-matched control flag. The above names are a
+proposed team schema, not actual PyTorch command-line options.
+
+14.3 Launch-matrix sanity validator
+
+Before submission, enumerate expected cells; ensure all combinations are unique, all required fields are
+filled, every seed is assigned to exactly one owner, and actual benchmark runs have declared GPU counts
+and expected accumulation. Reject a job manifest if alpha does not match the intended rank policy or if the
+FP8 backend lacks a coverage manifest. For repeated runs, reject accidental overwrite and attach a new
+attempt ID; link the earlier failed attempt.
+
+14.4 What each person saves when a job ends
+  •     config.yaml (immutable) and run.json with environment, dataset, model and code hash.
+  •     Full stdout/stderr and Slurm job ID; clean completion/failure status with cause classification.
+  •     Training metrics CSV, evaluation CSV, scale/skip/dtype telemetry as applicable.
+  •     Selected checkpoints and their SHA256/checkpoint hash; saved adapter-only artifacts plus full
+        resume state if needed.
+
+                                                                         DipDesk • Working research protocol | Page 25
+                                                                DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+  •    One short notes.md describing observations, anomalies, changes from plan, and next action.
+  •    For GPU benchmark claims, profiler trace and a table showing warmup/timed windows.
+
+14.5 Central ledger and experiment status
+
+A single manifests/ledger.csv is append-only with columns: study_id, condition_id, owner, seed,
+protocol_version, run_id, date_started, date_finished, slurm_id, gpu_type, n_gpus, status,
+failure_type, exact_config_path, artifact_path, code_sha, dataset_sha, mean_val_loss,
+final_val_loss, tokens_per_sec, peak_hbm_bytes. Status updates should never erase historical
+failures. Person 1 owns the merged ledger, but each person owns correctness of their own row submissions.
+
+
+
+
+                                                                     DipDesk • Working research protocol | Page 26
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+15. Person 1 handbook — canonical LLM workload, LoRA, rank effects
+Mission: Provide one trustworthy training workload and own the direct precision × rank findings. This role
+is not just “run LoRA”; its hard technical component is TE-compatible Qwen/PEFT integration and its
+research component is original-weight-space analysis of learned low-rank updates. The work is intended to
+balance Person 2's FP8 backend and Person 3's DDP/FT systems tasks.
+
+15.1 Task P1-A — Canonical data + Qwen LoRA trainer (October 20–25)
+
+Start without waiting on others. Create data.py, model.py, lora.py, train.py, and CPU/unit tests
+against tiny fixtures. In the first commit, define the shared command-line/config interface for P2/P3. Load
+base Qwen, export module inventory, implement get_peft_model, check zero-B initialization and
+trainable parameters; tokenize WikiText and serialize fixed-length blocks. Add one-GPU BF16 training,
+validation, checkpoint/resume, and CSV logging. With no GPU allocation, implement data/labeling/unit tests
+locally; use the allocated GH200 only for actual training checks.
+
+Daily checkpoints: Day 1 model/module inventory; Day 2 deterministic token cache; Day 3 LoRA + manual
+label-loss sanity check; Day 4 50-step BF16 run; Day 5 save/resume and first validation curve.
+Hand off: build_model, build_dataset, run signatures and example YAML by Oct 23. P2 can substitute a
+toy model against the agreed precision interface; P3 can test DDP using synthetic data.
+Finished when: same seed regenerates same first global batch; base weights frozen; adapter parameter
+count agrees with shapes; 50-step BF16 pilot finishes; no hardcoded precision or GPU branch appears in
+core loss function.
+
+15.2 Task P1-B — TE conversion and LoRA integration (October 26–31)
+
+Technical obstacle: Eager Qwen projections and TE linear modules are not automatically equivalent
+because classes, stored weight layouts, fused biases, and kernel semantics may differ. P2 provides a known-
+working TE BF16/FP8 layer prototype; your task is to integrate it into Qwen without changing the pretrained
+function unnecessarily. Inspect module shapes and documented TE constructor options. Copy tensors
+carefully; test with adapters disabled first. Then attach adapters to converted TE modules, audit trainable
+list, and exercise BF16, FP8 forward/backward smoke tests.
+
+Acceptance: TE BF16 converted model produces close logits to eager BF16 before LoRA; adapters attach to
+intended projection names; no backbone param accidentally trains; FP8 backend emitted a genuine
+precision-coverage record. If TE cannot cover certain Qwen modules, report exactly which remain eager
+rather than silently skipping them.
+Handoff to P2: an integration failure report includes module name, shape, TE version, stack trace,
+original/replacement weight-diff stats, and minimal reproducer.
+Deliverables: src/te_conversion.py, tests/test_te_peft.py, Qwen layer coverage inventory, 50-step
+integrated FP8+LoRA smoke run.
+
+15.3 Task P1-C — Rank sweep / seed 0 matrix (November 1–15)
+
+First validate r=8/16/32 BF16 pilots. Lock the final rank list and baseline LR with date-stamped decisions
+before the full matrix. Execute every X01 cell for seed 0 (12 cells) using the shared manifest. For every
+completed run, check steps, evaluated tokens, checkpoints, losses and artifacts; retry infrastructure
+interruptions under a linked attempt ID. Compute final parameter counts and memory by rank. Send a
+
+
+                                                                         DipDesk • Working research protocol | Page 27
+                                                                      DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+daily brief ledger update containing completed cells, anomalous curves and predicted GPU-hour needs; do
+not “fix” only FP8 conditions after inspecting their outcomes.
+
+Finished when: 12 rows for seed 0 have COMPLETED or a classified failure state, full artifacts are present,
+and at least one informative preliminary interaction figure exists.
+Deliverables: seed-0 CSVs, rank pilot plots, ledger update, initial 3×4 result matrix.
+
+15.4 Task P1-D — Rank-specific numerical analysis (November 16–29)
+
+Implement X03. Choose representative layers/checkpoints in advance; reconstruct deltaW=(alpha/r)BA
+from checkpoints; measure ||deltaW||, normalized update norm and corresponding gradients or one-
+step update directions on fixed batches. Compare precision policies at same r in a common W-space. Plot
+precision-induced loss differences against rank with each seed visible. Coordinate with P2 on matching FP8
+and TE BF16 checkpoint evaluation and with P3 on the same projection-layer list for FT comparison.
+
+Finished when: code verifies deltaW dimensions, correctly handles B=0 initial conditions, results are paired
+by batch and checkpoint, plots label measurement units and multiple seeds.
+Deliverables: X03 diagnostics, two explanatory figures, raw paired numerical CSV, rank-effect writeup and
+alternative explanations.
+
+15.5 Task P1-E — Synthesis and final figures (November 23–December 10)
+
+Own the merged X01 ledger. Combine three owners' outputs while preserving failures and missing cells.
+Compute paired loss differences, uncertainty, final loss heatmap and central trajectory figures. Do not
+average data points across different successful-update counts by row position; align using actual
+update/tokens x-axis. Write methods paragraphs for model, data, LoRA, primary experimental matrix and
+rank results. Produce figure generation scripts rather than manually editing figures in PowerPoint.
+
+Finished when: every figure row maps to a run ID and source CSV; statistical claims cite the precise
+comparison; all charts regenerate from raw logs; person-independent reproduction instructions work.
+Deliverables: core results tables, figures F1–F3, integrated manifest, primary methods/results text, review
+of P2/P3 work.
+
+15.6 P1 dependencies and ways to stay productive
+  •     Waiting on FP8? Finish dataset audits, BF16/FP32/FP16 rank runs, TE-BF16 conversion and adapter
+        correctness. Only X01 FP8 cells require P2 FP8 kernel delivery.
+  •     Waiting on DDP? Core X01 is one GPU and can proceed; rank diagnostics can be developed on
+        saved single-GPU checkpoints.
+  •     No GPU availability? Implement analysis on synthetic fixture CSVs, unit test original-weight-space
+        update math, and validate preprocessing hashes.
+  •     Blocked by rank comparison interpretation? Report descriptive within-rank numerical
+        deviations, not unearned claims of rank-caused stability.
+
+
+
+
+                                                                          DipDesk • Working research protocol | Page 28
+                                                                   DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+16. Person 2 handbook — precision policies, FP8, and stability
+Mission: Make four precision policies technically real, documented, and comparable. The highest-risk task
+is FP8 backend integration and proof, not switching dtype to an eight-bit type. Balance that risk by
+delegating Qwen/PEFT integration to Person 1; own the backend itself, independent numerical parity
+testing, and range diagnostics.
+
+16.1 Task P2-A — FP32/BF16/FP16 interface (October 20–25)
+
+Agree to build_precision_policy(mode) and shared log fields on day 1. Implement reference FP32, BF16
+AMP and FP16 AMP with correct GradScaler lifetime and update behavior. Build a toy neural network with
+equal seeded weights and inputs and verify all three produce finite loss and consistent update counters. Log
+tensor dtypes, TF32 state, autocast enabled state, optimizer moments, scale before/after, and skipped
+updates. Test loss-scale behavior on purposely extreme toy gradients, without assuming training will
+replicate the toy problem.
+
+Finished when: FP32/BF16/FP16 can run a fixed toy training step with identical API; FP16 unscale happens
+once after accumulation; precision manifest is written; no exception gets silently converted into an
+optimizer step.
+Deliverables: precision.py, test_precision.py, dtype policy matrix, 3-way parity table, tiny README.
+
+16.2 Task P2-B — Verified FP8 GEMMs (October 21–31)
+
+Start with TE documentation and installed version, not copied code from another release. Run a supported
+aligned te.Linear, first with FP8 off then on, capturing outputs and gradients on a fixed matrix
+multiplication. Record recipe class, format, group, scale update rule, amax history, and kernel trace. Run a
+negative control: turn FP8 off and show the expected kernel change. Document shapes that are unsupported
+and dynamic-shape/reuse constraints in the selected version. Validate FP8 on a GH200 allocation rather
+than extrapolating from A100 or unsupported local hardware.
+
+Next publish a callable fp8_backend.py interface independent of Qwen. P1 inserts TE into the model; you
+advise which modules and operations are eligible. Review P1's TE BF16 parity report and run smoke with
+frozen backbone + LoRA. If PEFT's TE dispatch changes or lacks support, first consult the pinned PEFT TE
+notes [R07], then record exact failure/version. Do not independently fork the Qwen model code without
+consulting Person 1, or the shared workload will bifurcate.
+
+Finished when: profiler proves actual relevant FP8 computation and TE-BF16 control works; P1 can call the
+FP8 context from the same trainer; shape/layer coverage is machine readable.
+Deliverables: fp8_backend.py, toy TE layer smoke, recipe manifest, kernel evidence, compatibility table,
+operational limitations.
+
+16.3 Task P2-C — Backend-matched controlled experiments X02 (October 28–November 8)
+
+Use A=eager BF16, B=TE BF16, C=TE FP8 at fixed checkpoint and batch. Compare logits, token losses,
+adapter/backbone gradients, layer outputs, and elapsed compute. Clearly separate A →B “backend
+conversion” from B→C “low-precision” differences. If a large A/B discrepancy appears, halt FP8
+interpretation and localize conversion errors. Then run a 50-update B/C pair and capture whether the
+initially small differences amplify.
+
+
+                                                                        DipDesk • Working research protocol | Page 29
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+Finished when: X02 parity and versioned coverage metrics exist, paired tests are reproducible and at least
+one profile identifies eligible FP8 kernels.
+Deliverables: X02 raw CSV, parity and error plots, fixed-weight torch test, measured coverage and profile
+readme.
+
+16.4 Task P2-D — Seed 1 core + stability diagnostics X04 (November 5–29)
+
+Execute the same 12 X01 cells using seed 1, preserving the common rank/precision/optimizer protocol.
+Independently implement FP16 scale/skip telemetry and FP8 layer amax/scale/error measurements at fixed
+checkpoints. Inspect failure logs across all seeds, but don't treat another member's result as your
+experimental repetition. If nonfinite gradients occur, reconstruct a paired batch and document whether the
+issue arises before optimizer update. For FP8, do not infer clipping solely from the existence of large amax;
+measure eligible quantizer range and verify recipe.
+
+Finished when: 12 seed-1 manifest entries have terminal states, numerical diagnostic raw results are
+saved, two or more explanatory plots have units and matched-state definitions, and a plausible mechanism
+is explicitly distinguished from an untested story.
+Deliverables: X01 seed-1 files, X04 diagnostics, FP16 scaler trace, FP8 error-by-layer plot, 1–2 page precision
+interpretation.
+
+16.5 Task P2-E — Intervention and precision appendix (November 23–December 10)
+
+If a measurable problem is robust, propose X07 with prewritten directional prediction, matched baseline
+and one changed numerical factor. If not, document a null mechanism result rather than forcing a
+modification. Produce a precision appendix listing operation-by-operation types: backbone FP8 eligible
+matmuls, adapter computation, normalization, softmax, loss, gradients, reductions, master params,
+optimizer state and evaluation. Review each final figure referring to “FP8” and confirm it matches the
+actual run policy.
+
+Finished when: external reader can reconstruct the FP8 recipe, understand which operations did not use
+FP8, and reproduce at least one primary numerical diagnostic.
+Deliverables: precision-methods appendix, X07 or negative diagnostic, updated evidence register and
+review of P1/P3 sections.
+
+16.6 P2 dependencies and contingency
+  •     Waiting on Qwen integration? Test TE toy modules, execute A/B/C on small Qwen projection
+        submodules with direct weights, and write parity/profiler tests.
+  •     FP8 install fails? Record compatibility matrix (Python, PyTorch, CUDA, TE, PEFT, arch). Try
+        supported, documented environments; do not disrupt working BF16 installs. Separate reproducible
+        setup attempts into branches and Docker/Apptainer recipes if permitted.
+  •     FP8 backend unavailable by Oct 31? Alert team and professor with exact blocker, failed APIs and
+        proposed narrowed scope. Continue other precision data and mechanism controls in parallel.
+  •     No introspection of internal scaling? Use fixed-batch output/gradient-error measurements; label
+        internal clipping mechanism untested.
+
+
+
+
+                                                                           DipDesk • Working research protocol | Page 30
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+17. Person 3 handbook — GH200 distributed systems and FT controls
+Mission: Make comparisons physically and statistically meaningful on real multi-GPU GH200 nodes, and
+provide an FT reference whose trade-offs are honestly controlled. The challenging parts are global-batch
+correctness and profiling and resource-safe full FT, not just launching torchrun.
+
+17.1 Task P3-A — Cluster and DDP toy implementation (October 20–27)
+
+Begin with accounts, sinfo, module inventory, nvidia-smi topo -m and a one-node allocation. Create
+and test short 1/2/4 worker launchers against a toy linear model, before asking Person 1 for a working
+Qwen trainer. Implement NCCL process initialization, local-rank device binding, distributed sampler or
+fixed-global-batch splitter, gradient accumulation, no_sync, evaluation reductions, and checkpoint behavior.
+Write a comparison to serial gradients for a small deterministic toy effective batch.
+
+Finished when: a single launcher runs 1, 2 and 4 workers correctly, global sample IDs match, averaged
+gradients and validation numerators/denominators agree, and no duplicate worker launcher issue occurs.
+Deliverables: Slurm scripts, distributed.py, global-batch test, topology/environment report, toy DDP
+success log.
+
+17.2 Task P3-B — Integrate with Qwen LoRA and prove correctness (October 27–November 5)
+
+Use P1's shared model/trainer and P2's precision policy interface. Never duplicate the forward-loss
+calculation in a separate distributed trainer. Implement torchrun worker creation, per-rank state and seed
+handling, validation aggregation, and rank-zero checkpoint output. Compare identical effective global
+batches across 1 and 4 GPU runs; check optimizer updates under small deterministic test with a fixed
+precision. For FP16, coordinate skip handling across workers: all ranks must participate consistently in
+distributed operations and update/scheduler semantics.
+
+Finished when: BF16 Qwen LoRA on 4 GPUs completes a 50-update smoke, loss matches a one-GPU control
+within expected non-associative arithmetic tolerance, and the global data samples match.
+Deliverables: Qwen DDP launch, integration tests, multi-GPU 50-step trace, README with verified job
+commands.
+
+17.3 Task P3-C — Scaling experiments X05 (November 6–22)
+
+Run rank-16 BF16 and FP8 at 1/2/4 GPUs. Freeze a fixed number of equal-effective-global-batch updates,
+warm up kernels, and time identical work. For each GPU count report step-duration median/IQR, end-to-end
+tokens/s, peak HBM allocated/reserved, GPU utilization and NCCL profiler events. A measured FP8 speedup
+must use an otherwise matched backend; compare TE BF16 and TE FP8 separately where practical in
+addition to standard BF16 versus FP8. Decide whether a smaller microbatch at 4 GPUs creates too much
+overhead and describe that effect rather than silently adjusting the global batch.
+
+Finished when: both curves have >=1 valid timing series for each N, raw profiler traces exist,
+speedup/efficiency equations use comparable T, and DDP model/data correctness is documented.
+Deliverables: X05 six configurations, timing CSV, scaling plots, profiler trace bundle, resource accounting.
+
+
+
+
+                                                                         DipDesk • Working research protocol | Page 31
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+17.4 Task P3-D — Full FT FP32 and BF16 X06 (November 9–25)
+
+Create full fine-tuning mode with all intended base model weights trainable and its own deliberately
+selected LR. Estimate optimizer memory and check live peak HBM on single GH200 before scheduling full
+runs. Keep checkpoint/data/evaluation identical to LoRA reference. Perform a short 30-update smoke, then
+200-update controls and compare them to matched LoRA runs at r=16. If full FT memory or cost is
+unexpectedly large, reduce microbatch, increase accumulation to preserve global batch, use activation
+checkpointing only with its own tracked configuration, or reduce run duration for all full-FT precision
+arms.
+
+Finished when: FP32/BF16 FT train without resource failure (or failure documented with evidence), exact
+trainable parameter inventory exists, and quality/time numbers are labeled as short-budget controls rather
+than final best-model performance.
+Deliverables: FT training configuration, FP32/BF16 loss curves, memory table, algorithm and fairness
+notes.
+
+17.5 Task P3-E — Seed 2 core + cross-method weight-space analysis (November 5–December 10)
+
+Run seed 2 of the 12-cell X01 matrix. Work with P1 to select identical Q/V projection layers and align
+effective weight updates between full FT and LoRA. Create final scaling/FT figures, audit profiler claims, and
+write the systems and FT subsection. Review P1's correctness around timestamp/tokens and P2's FP8
+evidence before signoff.
+
+Finished when: seed-2 runs are fully logged, strong-scaling figures regenerate, FT/LoRA update comparison
+uses original weight-space coordinates, and all reported GPU/latency claims map to raw traces.
+Deliverables: seed-2 runs, X05+X06 results, X03 cross-method auxiliary figure, systems analysis writeup.
+
+17.6 P3 dependencies and contingency
+  •      Trainer unavailable? Use toy DDP and synthetic Qwen-shaped tensors to validate synchronization,
+         profiling and launcher logic.
+  •      FP8 unavailable? Finish BF16 scaling, FP32/BF16 full FT, fixed-global-batch correctness; schedule
+         FP8 scaling only when P2 passes kernel gate.
+  •      Full FT OOM? First inspect actual trainable state and activation peak, then reduce microbatch
+         (preserve effective batch), consider checkpointing with explicit protocol change, and describe cost
+         impact.
+  •      Slurm queuing delay? Use short interactive allocation only for debugging; submit production work
+         to normal ghx4 and prioritize correctness runs before expensive repeats.
+
+
+18. Troubleshooting and decision trees
+18.1 Model loss is NaN or explodes
+
+First classify where: before loss, after loss, during backward, after optimizer update, or only during
+validation. Check input IDs/masks, label shift, token denominator and presence of NaN in base weights. Re-
+run a fixed tiny batch in BF16 and FP32 from identical state. For FP16, inspect scaler skip counts, unscaled
+gradient norms, update count, and whether model is compatible with FP16 dynamic range [R09]. For FP8,
+run matched TE BF16 without FP8 and inspect layer coverage/scale telemetry. Do not simply lower LR in the
+
+
+
+                                                                         DipDesk • Working research protocol | Page 32
+                                                                      DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+failing arm and continue the original matrix; if investigating an LR rescue, put it in X07 as a separate
+condition.
+
+18.2 FP8 setting appears to work but no speedup
+
+Check whether actual kernels are FP8 at all; maybe conversion didn't replace intended layers or was
+disabled. Then inspect (i) fraction of total compute in FP8-eligible GEMMs; (ii) adapter GEMM sizes; (iii)
+scale/update overhead; (iv) compilation/warmup; (v) CPU/data bottlenecks; (vi) launch-bound execution;
+(vii) DDP communication; (viii) different TE-BF16 backend. A legitimate slower FP8 result is scientifically
+useful. FALQON explicitly discusses reduced speed benefits for low-dimensional LoRA paths [R16].
+
+18.3 FP8 produces drastically different logits before training
+
+Compare eager BF16 → TE BF16 first. If error is already large, suspect weight transposition, bias, layer
+replacement, model cache configuration, normalization shape, attention mask or rotary embedding
+integration. If only TE FP8 differs, check scaling recipe, layer eligibility, amax, dtype transitions and
+sequence/matrix shape alignment. Use a single layer, then full block, then full network to localize. Never
+debug full model loss exclusively when a one-layer parity test would isolate the issue.
+
+18.4 Adapter gradients missing or unexpected backbone training
+
+Print requires_grad and .grad is not None for a fixed list of layer names; ensure PEFT target modules
+match actual converted module hierarchy, not just eager names. Verify no .to() or wrapper operation
+replaced trained tensors after optimizer initialization; optimizer parameter IDs must correspond to live
+trainables. PEFT TE adapter dispatch and its limitations must be checked against pinned installed version
+[R07]. With zero-B init, a zero gradient for one adapter factor in the first step may be structurally expected;
+test after nonzero B emerges.
+
+18.5 4-GPU training diverges from 1 GPU
+
+Compare effective global batch sample IDs, gradient-accumulation factors, scaling/normalization, rank-wise
+seed behavior, DDP averaging, dropout RNG, LR scheduler step count, validation aggregation and skipped-
+update coordination. Use a toy model to compare exact serial gradient vs DDP approximate result before
+diagnosing the large model. Differences from floating-point addition order are expected at tight precision,
+but gross loss divergence usually signals incorrect data/normalization or optimizer logic.
+
+18.6 CUDA OOM despite 96 GB HBM per GPU
+
+Check actual visible GPU memory (shared-node allocation may differ), peak activation/workspace, model
+dtype, optimizer creation timing, TE extra buffers, checkpoint duplication and reserved memory. Print
+allocated/reserved memory before and after first forward, backward and optimizer step. Reduce
+microbatch while preserving global effective batch via accumulation; use activation checkpointing only as a
+separately logged policy. Memory fragmentation is a possibility but should not be assumed without
+evidence. Full FT uses optimizer state for far more parameters than LoRA.
+
+18.7 Loss curves are strangely identical across precision modes
+
+Audit that mode selection actually changes computation; inspect autocast state, tensor dtypes, TE recipe
+enabled flag, kernels and saved manifest. Compare fixed-batch logits beyond displayed decimal precision;
+curves can genuinely be similar even if arithmetic differs. Confirm logs have distinct run IDs and weren't
+
+
+                                                                           DipDesk • Working research protocol | Page 33
+                                                                     DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+reused due to caching or checkpoint resume from a different configuration. Absence of large loss
+differences can be a substantive finding after verification.
+
+18.8 Loss curves show different numbers of points
+
+Check whether FP16 skipped steps, jobs interrupted, or validation triggered on attempted vs successful step
+count. Align curves on successful updates and processed tokens, not CSV row index. For time-to-target,
+preserve censored failures and last validation interval. Do not average curves with unequal horizontal axes
+by interpolating without explicit method and uncertainty caveats.
+
+18.9 Poor GPU utilization
+
+Inspect data-loader wait, CPU tokenization inside training loop, unpinned memory, repeated checkpoint
+saves, validation frequency, excessive logging, small microbatch/GEMM shapes, and frequent CPU
+synchronizations. On GH200 pay attention to CPU/GPU NUMA affinity if multiworker data loading is
+unexpectedly slow [R02]. Keep a dedicated benchmark run with reduced diagnostics to ensure
+measurement instrumentation is not distorting throughput. Log the disabled instrumentation variant as
+separate benchmarking configuration.
+
+18.10 Cluster problem versus model problem
+
+On a failed job, save exit code, Slurm state, stdout/stderr and sacct detail. For node failure / time-limit
+interruption, restart from a complete checkpoint under same run group. For Python exception, reduce to
+one GPU and one minibatch before resubmitting large job. For package/ABI conflicts on ARM aarch64, pin
+supported wheel/platform versions and verify from the compute node. Do not spend primary research
+allocation hours compiling a speculative unverified backend if the fallback path can answer most of the
+question.
+
+
+19. Test suite and quality gates
+19.1 Automated tests to run before each merge
+            Test ID                Test                      Owner                Pass condition
+
+                                   Token/label unit                               correct shifted targets,
+            T01                                              P1
+                                   fixture                                        masked token count
+
+                                                                                  same revision/hash
+            T02                    Split/hash stability      P1                   and samples after
+                                                                                  rerun
+
+                                   LoRA frozen-base                               only declared adapters
+            T03                                              P1
+                                   inventory                                      train
+
+                                                                                  logits match no-
+                                   Initial identity
+            T04                                              P1                   adapter reference per
+                                   transform
+                                                                                  backend
+
+                                                                                  finite, decreasing loss
+            T05                    BF16 tiny-batch overfit   P1
+                                                                                  on memorized batch
+
+                                                                                  no
+            T06                    Checkpoint resume         P1+P3                data/optimizer/scaler
+                                                                                  cursor mismatch
+
+                                   AMP accumulation +                             correct unscale before
+            T07                                              P2
+                                   unscale                                        clip and update count
+
+
+                                                                           DipDesk • Working research protocol | Page 34
+                                                                      DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+           Test ID                   Test                     Owner              Pass condition
+
+                                     FP8 eligible kernel                         trace shows correct
+           T08                                                P2
+                                     proof                                       kernels and coverage
+
+                                                                                 differences within
+                                     Eager BF16 vs TE BF16
+           T09                                                P1+P2              documented chosen
+                                     parity
+                                                                                 tolerance
+
+                                                                                 stable reproducible
+                                     TE BF16 vs FP8 paired
+           T10                                                P2                 measurement and
+                                     error
+                                                                                 recipe
+
+                                                                                 same global sample
+                                     DDP world-size batch
+           T11                                                P3                 IDs and valid target
+                                     equality
+                                                                                 count
+
+                                                                                 differences within
+           T12                       DDP vs serial gradient   P3                 tolerance with same
+                                                                                 batch
+
+                                                                                 token-weighted global
+           T13                       Validation reduction     P3
+                                                                                 loss matches serial
+
+                                     FT parameter                                intended base weights
+           T14                                                P3
+                                     coverage                                    train, LoRA disabled
+
+                                                                                 36 unique core
+           T15                       Manifest sanity          P1                 cell×seed IDs, no
+                                                                                 hidden duplicates
+
+                                                                                 generation from raw
+           T16                       Recreate all figures     All                CSV and code revision
+                                                                                 succeeds
+
+
+19.2 Integration gates
+
+Gate G1, Oct 23: Interfaces. P1 publishes model/data/train signatures, P2 publishes precision signature, P3
+publishes launcher signature; every owner can run a mocked end-to-end call.
+Gate G2, Oct 31: FP8 and DDP proof. P2 has genuine FP8 toy/target GEMM evidence, P1 has BF16/TE
+adapter correctness and FP8+LoRA integration smoke, P3 has 4-GPU BF16 DDP. If FP8 blocked, other
+branches continue; mechanism is reported.
+Gate G3, Nov 5: Protocol freeze. Exact model/dataset revision, batch, step budget, rank list, precision
+policy, evaluation and run schema frozen; X01 launches begin.
+Gate G4, Nov 18: Primary results. At least complete seed-0 matrix and nearly all other seeds; missing cases
+classified; decide core GPU-hour remaining.
+Gate G5, Nov 29: Data cutoff. Stop optional experiments. Essential paired mechanism, scaling and FT
+controls are saved.
+Gate G6, Dec 6: Report and figure freeze. Only correctness fixes and necessary reruns afterwards.
+Gate G7, Dec 10: Submission. Code, manifests, report, slides, and each owner's signed artifact index.
+
+19.3 Definition of done for a task
+
+A task is complete only when code exists, its specific tests pass, a reproduced run exists where
+appropriate, output artifacts are readable by another member, and the handoff README describes
+how to re-run it. “Worked once on my shell” or “I showed someone a screenshot” is not finished. A failed
+experiment can be “done” when the attempt is correctly logged and scientifically interpreted under the
+precommitted failure protocol.
+
+
+
+                                                                          DipDesk • Working research protocol | Page 35
+                                                                      DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+20. Week-by-week team execution calendar
+Week 1: October 20–25 — independent foundations
+
+Person 1: data/token pipeline; Qwen module inventory; BF16 LoRA 50-step and 200-step pilot; shared train
+API.
+Person 2: FP32/BF16/FP16 toy AMP; verify GradScaler accumulation; first TE linear FP8 smoke and install.
+Person 3: Slurm/torchrun 1/2/4 GPU launcher; toy DDP sampler + gradient parity; record topology.
+Shared check: G1 by Oct 23; choose pilot feasibility and lead indicators.
+Week output: first reproducible BF16 LoRA training + standalone precision and distributed components.
+
+Week 2: October 26–November 1 — high-risk integration
+
+Person 1: Qwen TE BF16 conversion and PEFT LoRA targeting; rank 8/16/32 BF16 pilot; save/resume.
+Person 2: FP8 recipe, operator coverage and profiler proof; eager vs TE BF16 vs TE FP8 parity test.
+Person 3: integrate Qwen trainer into DDP, BF16 4-GPU 50-step run, start full-FT memory smoke.
+Shared check: G2 Oct 31. Decide whether FP8 runs use TE, a documented alternative, or narrower fallback.
+Week output: FP8 viability decision and DDP Qwen correctness demonstration.
+
+Week 3: November 2–8 — freeze and early core runs
+
+Person 1: finalize fixed global batch/LR/update budget; seed-0 X01 cells.
+Person 2: finish X02 and seed-1 X01 cells; full dtype/scale manifest.
+Person 3: seed-2 X01 cells; scaling 1/4-GPU BF16 pilot; full FT 30-step test.
+Shared check: G3 Nov 5—do not add untracked changes to the experiment matrix.
+Week output: at least one seed across all core cells with diagnostic status.
+
+Week 4: November 9–15 — core completion and early analysis
+
+Person 1: rerun only failed infrastructure attempts, plot paired rank deltas, audit train/eval token counts.
+Person 2: FP16 scaler audit and FP8 coverage/scale diagnostics; inspect numerical failures.
+Person 3: six X05 scaling runs with repeated timing, start FP32/BF16 full-FT short controls.
+Shared check: review 36-run matrix progress Nov 15; trim extensions as soon as queue risk is clear.
+Week output: preliminary 3×4 rank–precision heatmap and scaling measurements.
+
+Week 5: November 16–22 — scientific mechanisms
+
+Person 1: X03 original-weight update norms/directions; main paired seed analysis and uncertainty.
+Person 2: X04 fixed-checkpoint numerical probes, amax/scale/FP16 skip plots, potential X07 candidate.
+Person 3: finalize X05 system profiling and X06 FT controls; compare corresponding weight updates.
+Shared check: G4; prioritize missing essential comparisons over stretch runs.
+Week output: major empirical findings, a clear limitation list, and mechanistic evidence candidates.
+
+Week 6: November 23–29 — validation and evidence closure
+
+Person 1: final interaction table, seed uncertainty, figure regeneration.
+Person 2: single targeted intervention/falsification if evidence warrants; FP8 policy appendix.
+Person 3: FT–LoRA aligned-update comparison and systems summary, benchmark repeat if necessary.
+Shared check: G5 Nov 29 data cutoff; no new risky architecture projects.
+Week output: stable raw-data archive and all essential figure source files.
+
+
+                                                                            DipDesk • Working research protocol | Page 36
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+Week 7: November 30–December 6 — paper and reproducibility
+
+Person 1: methods (data/model/LoRA), core results and figures F1–F3.
+Person 2: precision-methods details, numerical mechanism analysis and FP8 evidence appendix.
+Person 3: distributed systems/FT methods and results, compute cost and performance graphs.
+Shared check: rerun one representative core condition from clean checkout; peer-review every other
+person's scientific claims.
+Week output: complete report, slides and reproduction checklist by Dec 6.
+
+Final: December 7–10 — verify and deliver
+
+Everyone reviews report/citations, fills any critical gaps, validates artifact links and job commands, and
+rehearses the talk. No optional new experiments unless one targeted run is essential to correct a
+substantive false claim. Generate final code archive, manifest index, report and presentation. Record final
+team contributions and figure ownership for any subsequent arXiv version.
+
+20.1 Weekly 15-minute sync agenda
+
+Each person reports: (1) which acceptance test passed since last sync; (2) next runnable experiment; (3)
+exact blocker including stack trace/run ID; (4) estimated additional GPU-hours; (5) what interface or
+decision they need from another person. Update ledger and one shared decision document immediately
+after the sync. Discussion about “what we might try sometime” belongs after current gates and experiment
+priorities.
+
+20.2 Equal work and rebalancing procedure
+
+Equal expected effort is a planning goal, not a claim of identical difficulty. Every person owns one hard
+technical component, one third of the X01 runs, and an analysis package. If FP8 debugging exceeds P2's
+planned time, P1 takes additional TE/PEFT module conversion tests, while P3 can execute precision
+validation profiles under P2's protocol. If full FT or DDP consumes significantly more time, P1/P2 take a
+share of FT evaluation/plot generation, leaving P3 as correctness owner. Rebalance at the Oct 31 and Nov 15
+gates based on actual hours, not on predicted effort scores alone. Preserve a single accountable owner per
+deliverable.
+
+
+
+
+                                                                         DipDesk • Working research protocol | Page 37
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+21. Annotated reading list and verified sources
+[P0] Original DipDesk course proposal. LoRA vs. Full Fine-Tuning in Distributed Transformers, Team
+DipDesk, September 28, 2026. Source: original uploaded semester-project slides. The original question
+emphasized parameter state/gradient communication, 1/2/4 GPUs, RoBERTa/Qwen and A100 hardware. This
+handbook supersedes that protocol; retain it only for historical context.
+
+[R01] Hu et al. (2021/2022), “LoRA: Low-Rank Adaptation of Large Language Models.”
+https://arxiv.org/abs/2106.09685 . Original LoRA parameterization, freezing the backbone, trainable rank
+factorization, and rank-related assumptions. Read: mathematical formulation and empirical rank
+discussion.
+
+[R02] NCSA DeltaAI System Architecture. https://docs.ncsa.illinois.edu/systems/deltaai/en/latest/user-
+guide/architecture.html . Verified node: four GH200 superchips, Grace ARM CPUs, H100 GPUs with 96GB
+HBM per GPU, and topology/affinity table. Read before describing performance or resource limits.
+
+[R03] NCSA DeltaAI Running Jobs, PyTorch, and Data Management.
+https://docs.ncsa.illinois.edu/systems/deltaai/en/latest/user-guide/running-jobs.html ;
+https://docs.ncsa.illinois.edu/systems/deltaai/en/latest/user-guide/python/pytorch.html ;
+https://docs.ncsa.illinois.edu/systems/deltaai/en/latest/user-guide/data-mgmt.html . Slurm, ghx4, named
+PyTorch modules, project/work storage. Particularly important: no /scratch filesystem and commands
+should be tested under an actual allocation.
+
+[R04] NVIDIA Transformer Engine, “Using FP8 and FP4 with Transformer Engine.”
+https://nvidia.github.io/TransformerEngine/examples/fp8_primer.html . Explains E4M3/E5M2, FP8 recipes,
+autocast, alignment restrictions and supported operations. Read before implementing FP8 or claiming
+performance benefits.
+
+[R05] NVIDIA Transformer Engine PyTorch API and low-precision introduction.
+https://nvidia.github.io/TransformerEngine/api/pytorch.html ;
+https://docs.nvidia.com/deeplearning/transformer-engine/features/low_precision_training/introduction/
+introduction.html . The current autocast API and deprecation of older fp8_autocast; backward usage;
+recipe/scope details. Verify exact API version on cluster.
+
+[R06] Hugging Face PEFT LoRA guide / API.
+https://huggingface.co/docs/peft/main/en/conceptual_guides/lora ;
+https://huggingface.co/docs/peft/main/package_reference/lora . r, lora_alpha, initialization, target modules,
+rank-stabilized alternative. Check before interpreting rank or adapter gradient effects.
+
+[R07] Hugging Face PEFT Transformer Engine compatibility.
+https://huggingface.co/docs/peft/developer_guides/quantization . Documents TE LoRA dispatch for supported
+TE layers and notes that TE merge/unmerge and DoRA support are limited. API availability is version-
+dependent.
+
+[R08] PyTorch DistributedDataParallel official reference.
+https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html . Read
+no_sync, communication synchronization and world-size behavior. Pair with actual gradient-equivalence
+tests; documentation alone does not establish your script is correct.
+
+
+                                                                         DipDesk • Working research protocol | Page 38
+                                                                     DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+[R09] PyTorch AMP documentation and examples. https://docs.pytorch.org/docs/stable/amp.html ;
+https://docs.pytorch.org/docs/stable/notes/amp_examples.html . torch.amp.GradScaler, FP16
+underflow/overflow, unscale before clip, accumulation and skipped steps.
+
+[R10] NVIDIA TE general low precision introduction. https://docs.nvidia.com/deeplearning/transformer-
+engine/features/low_precision_training/introduction/introduction.html . Explains why FP8 requires explicit
+recipe/scaling and why not all operations should be quantized. Useful for operation-level precision
+appendix.
+
+[R11] TorchAO Float8 quantized training. https://docs.pytorch.org/ao/stable/workflows/training.html ;
+https://docs.pytorch.org/ao/stable/api_reference/generated/torchao.float8.convert_to_float8_training.html .
+Alternative training backend, conversion function, layer filtering and compilation/performance notes. Treat
+TorchAO and TE as distinct method backends.
+
+[R12] Qwen/Qwen2.5-1.5B model card. https://huggingface.co/Qwen/Qwen2.5-1.5B . Canonical base
+checkpoint and tokenizer/model documentation; use a pinned revision for exact reproduction. Verify the
+actual module inventory in code.
+
+[R13] Salesforce WikiText dataset card. https://huggingface.co/datasets/Salesforce/wikitext . Configuration
+wikitext-103-raw-v1, three splits, license, language-modeling characteristics. Study limitation:
+pretraining-data overlap risk and Wikipedia-domain narrowness.
+
+[R14] NCSA DeltaAI storage guide. https://docs.ncsa.illinois.edu/systems/deltaai/en/latest/user-guide/data-
+mgmt.html . /u, /projects, /work/hdd and /work/nvme use cases, quotas, no /scratch. See also [R03].
+
+[R15] NCSA GH200 topology/NUMA guidance. https://docs.ncsa.illinois.edu/systems/deltaai/en/latest/user-
+guide/architecture.html . Per-GPU mapping and CPU affinity table. Use to interpret node-local benchmark
+behavior; don't claim NUMA causes an effect without measuring it.
+
+[R16] Choi et al. (2025), “FALQON: Accelerating LoRA Fine-tuning with Low-Bit Floating-Point
+Arithmetic.” https://arxiv.org/abs/2510.24061 . Highly relevant nearest prior work on FP8 LoRA overhead
+and small matrix sizes; includes optimization technique to reduce overhead. Read before any novelty claim.
+Its training methodology and research question differ from, but overlap significantly with, this project.
+
+[R17] Lee et al. (2024), “To FP8 and Back Again: Quantifying the Effects of Reducing Precision on LLM
+Training Stability.” https://arxiv.org/abs/2405.18710 . Effects of precision on LLM training stability,
+robustness across random seeds and learning rates. Helps motivate repeated-seed and failure-aware
+evaluation.
+
+[R18] Original WikiText paper (Merity et al., 2016). https://arxiv.org/abs/1609.07843 . Language-modeling
+benchmark origin and corpus characteristics; cite in the paper's dataset section.
+
+[R19] NVIDIA Grace Hopper Tuning Guide (linked by NCSA architecture page). https://docs.nvidia.com/ .
+Locate the current hardware-specific guide via [R02] to check CPU/GPU coherence, affinity and performance
+caveats when needed; do not treat generic GH200 marketing performance figures as your measured
+outcome.
+
+21.1 Research gap and citation discipline
+
+The closest prior papers [R16][R17] must be summarized fairly in the report: they already establish that FP8
+low-bit training can have nontrivial stability and LoRA computation overhead. This project's claim must be
+
+                                                                          DipDesk • Working research protocol | Page 39
+                                                                    DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+narrower and supported: controlled rank–precision interaction in a specified GH200/DeltaAI workload
+with transparent numerical diagnostics, if observed. The bibliography includes authoritative pages
+available when this handbook was prepared, but because docs are versioned and mutable, save the
+accessed revision/date and update source links in the final paper. Do not copy documentation sentences
+verbatim into final prose.
+
+
+22. Paper, arXiv, and contribution record
+22.1 Final report structure and required evidence
+
+Abstract: question, model/workload, four policies/three ranks, GH200 setting, main measured findings
+(write after results).
+Introduction: why low-precision adapter training is not automatically faster/stabler and what interaction
+question remains.
+Related Work: [R01], [R16], [R17] plus updated search before submission; precisely distinguish your study.
+Methods: dataset/tokenization hash, model revision, LoRA injection, exact FP8 operation and scaling policy,
+FP32/BF16/FP16 definitions, optimizer/seed/batch controls, DDP and environment.
+Results: loss trajectories, rank interaction, numerical failures, throughput, scaling, FT references.
+Mechanisms: fixed-checkpoint error and any intervention with competing explanations.
+Limitations: one model/corpus, 3 seeds, TE-vs-eager confounds, FP8 coverage, short FT controls, non-
+generalization to instruction tuning.
+Reproducibility appendix: environment lock, manifests, commands, all run status records, evaluation
+code and profiler methodology.
+
+22.2 Manuscript evidence map
+
+For every paper assertion of a numerical magnitude, create an evidence row with manuscript section,
+figure/table, raw CSV paths, condition IDs, seed IDs, analysis code version, and uncertainty definition. Avoid
+statements like “FP8 consistently lowers memory” without specifying which tensors are FP8 and whether
+peak allocated memory actually decreases. Avoid “LoRA is more numerically robust than FT” unless
+corresponding baselines and conditions exist. A manuscript can be posted as a preprint only after coauthors
+approve its claims and credit.
+
+22.3 Contributions and authorship
+
+The three-person allocation is a work plan, not an automatic author-order decision. Track substantive
+research contributions: conception and design, implementation, experiment execution, analysis, writing,
+critical revision, and final approval. Discuss author order early with teammates and course
+instructor/supervisor. No one should claim sole authorship of a collaborative study without a legitimate and
+agreed basis. An arXiv preprint is a publicly accessible manuscript, not peer-reviewed conference
+acceptance; arXiv moderation and endorsement requirements apply independently.
+
+
+
+
+                                                                          DipDesk • Working research protocol | Page 40
+                                                                      DIPDESK / RESEARCH & ENGINEERING HANDBOOK
+
+
+
+
+22.4 Final delivery directory
+  release/
+   paper/DipDesk_Precision_LoRA.pdf
+   slides/DipDesk_Final_Talk.pdf
+   code/README.md
+   code/requirements.lock
+   code/configs/
+   code/src/
+   code/tests/
+   manifests/protocol_v1.yaml
+   manifests/ledger.csv
+   data/dataset_hashes.json
+   results/raw_run_logs_index.csv
+   results/aggregate_core.csv
+   results/figures/
+   results/precision_coverage/
+   results/profiler_trace_index.csv
+   checks/reproduction_passed.md
+   checks/contribution_statement.md
+   checks/known_limitations.md
+
+
+Final sign-off condition: A teammate other than the owner can follow README instructions, reproduce
+one small correct run from a clean environment, regenerate every published plot from archived results,
+and explain the exact arithmetic policies of all four reported precision configurations. If this test fails, the
+project is not yet a reproducible research artifact regardless of the number of completed GPU jobs.
+
+
+
+End of protocol. The research answer is whatever the controlled data support; the handbook prescribes
+how to obtain reliable evidence, not what the evidence must show.
+
+
+
+
+                                                                            DipDesk • Working research protocol | Page 41
+

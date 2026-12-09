@@ -1,0 +1,299 @@
+{
+  "probe_batch": "val blocks 0-7 (8 x 512)",
+  "warmup_fp8_passes": 16,
+  "warmup_batches": "train blocks 0-127",
+  "recipe": "delayed_scaling HYBRID len16 max",
+  "x03_layers": "layers\\.(0|14|27)\\.self_attn\\.(q_proj|v_proj)$",
+  "range_layers": "layers\\.(0|7|14|21|27)\\.(self_attn\\.(q_proj|v_proj)|mlp\\.down_proj)$",
+  "runs": [
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "bf16_te",
+      "update": 0,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-bf16_te-s1-g1-3727458/ckpt/u0.pt",
+      "seconds": 7.3
+    },
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "bf16_te",
+      "update": 100,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-bf16_te-s1-g1-3727458/ckpt/u100.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "bf16_te",
+      "update": 400,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-bf16_te-s1-g1-3727458/ckpt/u400.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "bf16_te",
+      "update": 800,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-bf16_te-s1-g1-3727458/ckpt/u800.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "fp16",
+      "update": 0,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-fp16-s1-g1-3727458/ckpt/u0.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "fp16",
+      "update": 100,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-fp16-s1-g1-3727458/ckpt/u100.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "fp16",
+      "update": 400,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-fp16-s1-g1-3727458/ckpt/u400.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "fp16",
+      "update": 800,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-fp16-s1-g1-3727458/ckpt/u800.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "fp8_te",
+      "update": 0,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-fp8_te-s1-g1-3727458/ckpt/u0.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "fp8_te",
+      "update": 100,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-fp8_te-s1-g1-3727458/ckpt/u100.pt",
+      "seconds": 4.7
+    },
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "fp8_te",
+      "update": 400,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-fp8_te-s1-g1-3727458/ckpt/u400.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 8,
+      "train_mode": "fp8_te",
+      "update": 800,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r8-fp8_te-s1-g1-3727458/ckpt/u800.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "bf16_te",
+      "update": 0,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-bf16_te-s1-g1-3727458/ckpt/u0.pt",
+      "seconds": 4.3
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "bf16_te",
+      "update": 100,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-bf16_te-s1-g1-3727458/ckpt/u100.pt",
+      "seconds": 4.3
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "bf16_te",
+      "update": 400,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-bf16_te-s1-g1-3727458/ckpt/u400.pt",
+      "seconds": 4.3
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "bf16_te",
+      "update": 800,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-bf16_te-s1-g1-3727458/ckpt/u800.pt",
+      "seconds": 4.3
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "fp16",
+      "update": 0,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-fp16-s1-g1-3727458/ckpt/u0.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "fp16",
+      "update": 100,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-fp16-s1-g1-3727458/ckpt/u100.pt",
+      "seconds": 4.3
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "fp16",
+      "update": 400,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-fp16-s1-g1-3727458/ckpt/u400.pt",
+      "seconds": 4.5
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "fp16",
+      "update": 800,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-fp16-s1-g1-3727458/ckpt/u800.pt",
+      "seconds": 4.3
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "fp8_te",
+      "update": 0,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-fp8_te-s1-g1-3727458/ckpt/u0.pt",
+      "seconds": 4.3
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "fp8_te",
+      "update": 100,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-fp8_te-s1-g1-3727458/ckpt/u100.pt",
+      "seconds": 4.3
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "fp8_te",
+      "update": 400,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-fp8_te-s1-g1-3727458/ckpt/u400.pt",
+      "seconds": 4.3
+    },
+    {
+      "seed": 1,
+      "rank": 16,
+      "train_mode": "fp8_te",
+      "update": 800,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r16-fp8_te-s1-g1-3727458/ckpt/u800.pt",
+      "seconds": 4.3
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "bf16_te",
+      "update": 0,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-bf16_te-s1-g1-3727458/ckpt/u0.pt",
+      "seconds": 4.7
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "bf16_te",
+      "update": 100,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-bf16_te-s1-g1-3727458/ckpt/u100.pt",
+      "seconds": 4.8
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "bf16_te",
+      "update": 400,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-bf16_te-s1-g1-3727458/ckpt/u400.pt",
+      "seconds": 4.8
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "bf16_te",
+      "update": 800,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-bf16_te-s1-g1-3727458/ckpt/u800.pt",
+      "seconds": 4.7
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "fp16",
+      "update": 0,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-fp16-s1-g1-3727458/ckpt/u0.pt",
+      "seconds": 4.9
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "fp16",
+      "update": 100,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-fp16-s1-g1-3727458/ckpt/u100.pt",
+      "seconds": 4.6
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "fp16",
+      "update": 400,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-fp16-s1-g1-3727458/ckpt/u400.pt",
+      "seconds": 4.6
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "fp16",
+      "update": 800,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-fp16-s1-g1-3727458/ckpt/u800.pt",
+      "seconds": 4.6
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "fp8_te",
+      "update": 0,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-fp8_te-s1-g1-3727458/ckpt/u0.pt",
+      "seconds": 4.6
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "fp8_te",
+      "update": 100,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-fp8_te-s1-g1-3727458/ckpt/u100.pt",
+      "seconds": 4.6
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "fp8_te",
+      "update": 400,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-fp8_te-s1-g1-3727458/ckpt/u400.pt",
+      "seconds": 4.6
+    },
+    {
+      "seed": 1,
+      "rank": 32,
+      "train_mode": "fp8_te",
+      "update": 800,
+      "ckpt": "results/x04_ckpt/X04CKPT-qwen15b-wt103-r32-fp8_te-s1-g1-3727458/ckpt/u800.pt",
+      "seconds": 4.6
+    }
+  ],
+  "errors": []
+}

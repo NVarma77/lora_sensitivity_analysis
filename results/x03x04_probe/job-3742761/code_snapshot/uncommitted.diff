@@ -1,0 +1,46 @@
+diff --git a/scripts/x05_ddp_analysis.py b/scripts/x05_ddp_analysis.py
+index 6a04343..38e1f2a 100644
+--- a/scripts/x05_ddp_analysis.py
++++ b/scripts/x05_ddp_analysis.py
+@@ -104,11 +104,15 @@ def main():
+         common = set(r["loss"]) & set(ref["loss"])
+         dl = max(abs(r["loss"][u] - ref["loss"][u]) for u in common) if common else float("nan")
+         dv = r["val"] - ref["val"]
+-        if g > 1:
++        if g > 1 and mode != "fp8_te":
+             worst = max(worst, abs(dv))
+         out.append("| %s | %d | %d | %.2e | %.5f | %+.5f |" % (LABEL[mode], rep, g, dl, r["val"], dv))
+-    out += ["", "Largest |val diff| across GPU counts: %.5f nats (%s)." % (
+-        worst, "OK, < 0.002" if worst < 0.002 else "CHECK: DDP changes the result")]
++    out += ["", "Largest |val diff| across GPU counts, BF16 modes: %.5f nats (%s)." % (
++        worst, "OK, < 0.002" if worst < 0.002 else "CHECK: DDP changes the result"),
++            "", "TE FP8 is excluded from that check on purpose: with no fp8_group, each rank keeps its own "
++            "delayed-scaling amax history, built from G-times fewer microbatches per update, and ranks > 0 start "
++            "cold (no eval pass). FP8 numerics therefore depend on G by construction; the FP8 rows show by how "
++            "much. X05 measures throughput, not FP8 accuracy (that is X01/X07, single GPU)."]
+     expected = {(m, g, r) for m in ("bf16", "bf16_te", "fp8_te") for g in (1, 2, 4) for r in (1, 2, 3)}
+     missing = sorted(expected - set(runs))
+     if missing or problems:
+diff --git a/src/pilot_runner.py b/src/pilot_runner.py
+index 26f377f..fb22553 100644
+--- a/src/pilot_runner.py
++++ b/src/pilot_runner.py
+@@ -1,10 +1,11 @@
+-"""P2 STAND-IN Qwen2.5-1.5B + LoRA pilot runner (midterm, Oct 31 2026).
+-
+-NOT the shared DipDesk trainer. Person 1 owns data.py/model.py/lora.py/train.py
+-(handbook §5.5, §15.1); those were not available when P2 needed real-model
+-pilots, so this file exists only to exercise precision.py and fp8_backend.py on
+-the real workload. When P1's trainer lands, delete this file and run the same
+-modes through it. Do not use outputs from here as X01 matrix cells.
++"""DipDesk trainer: Qwen2.5-1.5B + LoRA (or full fine-tuning) under five precision policies.
++
++Started as P2's stand-in pilot runner for the midterm (Oct 31 2026, ADR-001). Since ADR-002
++(accepted 2026-12-05, signed off by P1/P3) it is the trainer for X01 (seeds 0-3, r8/16/32) and
++X03-X07. The defaults --study "P2-pilot ..." and --run-prefix P2PILOT are kept unchanged so that
++run names and config.json stay comparable with the archived runs; they do not mean a run is unofficial.
++Added since the midterm: checkpoints (--save-at), FP8 telemetry and recipe flags (X07),
++--method full (X06), and DDP via `python -m torch.distributed.run` (X05).
+ 
+ Follows the handbook where it is cheap to do so: §4.1 proposed protocol (Qwen2.5-1.5B
+ base, WikiText-103 raw v1, seq 512, LoRA q_proj/v_proj alpha=r dropout 0, AdamW lr 2e-4,

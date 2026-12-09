@@ -1,0 +1,38 @@
+{
+  "dataset": "Salesforce/wikitext wikitext-103-raw-v1 @ b08601e04326c79dfdd32d625aee71d232d685c3",
+  "tokenizer": "Qwen/Qwen2.5-1.5B @ 8faed761d45a263340a0528343f099c05c9a4323",
+  "tokenized_bundles": {
+    "wt103-b08601e0-qwen-8faed761-L512-T8000000-V128": {
+      "key": "wt103-b08601e0-qwen-8faed761-L512-T8000000-V128",
+      "train_sha256": "46b5fb88e5cb3f7e343a4bfd1c556046a4d213cd6b354e8575ead53b91f4be3e",
+      "val_sha256": "d948d19e3f8911a044514fbc7ea905d1edd8787ace45b55b0aa811fbea4cba1f",
+      "train_blocks": 15625,
+      "val_blocks": 128,
+      "n_runs": 8
+    },
+    "wt103-b08601e0-qwen-8faed761-L512-T20000000-V2": {
+      "key": "wt103-b08601e0-qwen-8faed761-L512-T20000000-V2",
+      "train_sha256": "b1fe19ebdb1f6f54dffcb38c5c83918d1f27404c9ab2d6fc5bfbe2fde8898352",
+      "val_sha256": "8fe71cb58637b2042ce811126272879ff309e33f031dda9cd4b63aea1659d203",
+      "train_blocks": 39062,
+      "val_blocks": 2,
+      "n_runs": 7
+    },
+    "wt103-b08601e0-qwen-8faed761-L512-T20000000-V128": {
+      "key": "wt103-b08601e0-qwen-8faed761-L512-T20000000-V128",
+      "train_sha256": "b1fe19ebdb1f6f54dffcb38c5c83918d1f27404c9ab2d6fc5bfbe2fde8898352",
+      "val_sha256": "d948d19e3f8911a044514fbc7ea905d1edd8787ace45b55b0aa811fbea4cba1f",
+      "train_blocks": 39062,
+      "val_blocks": 128,
+      "n_runs": 128
+    },
+    "wt103-b08601e0-qwen-8faed761-L512-T20000000-V8": {
+      "key": "wt103-b08601e0-qwen-8faed761-L512-T20000000-V8",
+      "train_sha256": "b1fe19ebdb1f6f54dffcb38c5c83918d1f27404c9ab2d6fc5bfbe2fde8898352",
+      "val_sha256": "1c6bc51d668b8c386e435ac37f3216058a6faad24af9cc5dd3f6e90495582166",
+      "train_blocks": 39062,
+      "val_blocks": 8,
+      "n_runs": 9
+    }
+  }
+}

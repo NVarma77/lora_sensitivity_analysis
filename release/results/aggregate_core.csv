@@ -1,0 +1,61 @@
+cell_id,rank,mode,role,seed,plan_owner,status,attempts,run_id,artifact_path,final_val_loss
+X01-r8-fp32-s0,8,fp32,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r8-fp32-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r8-fp32-s0-g1-3730575,2.163684
+X01-r8-bf16-s0,8,bf16,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r8-bf16-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r8-bf16-s0-g1-3730575,2.164256
+X01-r8-fp16-s0,8,fp16,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r8-fp16-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r8-fp16-s0-g1-3730575,2.163669
+X01-r8-fp8_te-s0,8,fp8_te,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r8-fp8_te-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r8-fp8_te-s0-g1-3730575,2.173511
+X01-r8-bf16_te-s0,8,bf16_te,TE BF16 control,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r8-bf16_te-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r8-bf16_te-s0-g1-3730575,2.164082
+X01-r16-fp32-s0,16,fp32,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r16-fp32-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r16-fp32-s0-g1-3730575,2.158916
+X01-r16-bf16-s0,16,bf16,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r16-bf16-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r16-bf16-s0-g1-3730575,2.159335
+X01-r16-fp16-s0,16,fp16,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r16-fp16-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r16-fp16-s0-g1-3730575,2.158900
+X01-r16-fp8_te-s0,16,fp8_te,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r16-fp8_te-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r16-fp8_te-s0-g1-3730575,2.168360
+X01-r16-bf16_te-s0,16,bf16_te,TE BF16 control,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r16-bf16_te-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r16-bf16_te-s0-g1-3730575,2.159351
+X01-r32-fp32-s0,32,fp32,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r32-fp32-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r32-fp32-s0-g1-3730575,2.154641
+X01-r32-bf16-s0,32,bf16,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r32-bf16-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r32-bf16-s0-g1-3730575,2.155456
+X01-r32-fp16-s0,32,fp16,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r32-fp16-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r32-fp16-s0-g1-3730575,2.154623
+X01-r32-fp8_te-s0,32,fp8_te,core,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r32-fp8_te-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r32-fp8_te-s0-g1-3730575,2.164039
+X01-r32-bf16_te-s0,32,bf16_te,TE BF16 control,0,P1,COMPLETED,2,P2PILOT-qwen15b-wt103-r32-bf16_te-s0-g1-3730575,results/x01_seed0/job-3730575/P2PILOT-qwen15b-wt103-r32-bf16_te-s0-g1-3730575,2.155103
+X01-r8-fp32-s1,8,fp32,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r8-fp32-s1-g1-3722080,results/x01_seed1/job-3722080/P2PILOT-qwen15b-wt103-r8-fp32-s1-g1-3722080,2.163504
+X01-r8-bf16-s1,8,bf16,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r8-bf16-s1-g1-3722080,results/x01_seed1/job-3722080/P2PILOT-qwen15b-wt103-r8-bf16-s1-g1-3722080,2.164169
+X01-r8-fp16-s1,8,fp16,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r8-fp16-s1-g1-3722080,results/x01_seed1/job-3722080/P2PILOT-qwen15b-wt103-r8-fp16-s1-g1-3722080,2.163514
+X01-r8-fp8_te-s1,8,fp8_te,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r8-fp8_te-s1-g1-3722080,results/x01_seed1/job-3722080/P2PILOT-qwen15b-wt103-r8-fp8_te-s1-g1-3722080,2.172789
+X01-r8-bf16_te-s1,8,bf16_te,TE BF16 control,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r8-bf16_te-s1-g1-3722080,results/x01_seed1/job-3722080/P2PILOT-qwen15b-wt103-r8-bf16_te-s1-g1-3722080,2.164091
+X01-r16-fp32-s1,16,fp32,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r16-fp32-s1-g1-3715249,results/x01_seed1/job-3715249/P2PILOT-qwen15b-wt103-r16-fp32-s1-g1-3715249,2.158826
+X01-r16-bf16-s1,16,bf16,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r16-bf16-s1-g1-3715249,results/x01_seed1/job-3715249/P2PILOT-qwen15b-wt103-r16-bf16-s1-g1-3715249,2.159310
+X01-r16-fp16-s1,16,fp16,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r16-fp16-s1-g1-3715249,results/x01_seed1/job-3715249/P2PILOT-qwen15b-wt103-r16-fp16-s1-g1-3715249,2.158814
+X01-r16-fp8_te-s1,16,fp8_te,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r16-fp8_te-s1-g1-3715249,results/x01_seed1/job-3715249/P2PILOT-qwen15b-wt103-r16-fp8_te-s1-g1-3715249,2.168740
+X01-r16-bf16_te-s1,16,bf16_te,TE BF16 control,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r16-bf16_te-s1-g1-3715249,results/x01_seed1/job-3715249/P2PILOT-qwen15b-wt103-r16-bf16_te-s1-g1-3715249,2.159343
+X01-r32-fp32-s1,32,fp32,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r32-fp32-s1-g1-3715249,results/x01_seed1/job-3715249/P2PILOT-qwen15b-wt103-r32-fp32-s1-g1-3715249,2.154617
+X01-r32-bf16-s1,32,bf16,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r32-bf16-s1-g1-3715249,results/x01_seed1/job-3715249/P2PILOT-qwen15b-wt103-r32-bf16-s1-g1-3715249,2.155164
+X01-r32-fp16-s1,32,fp16,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r32-fp16-s1-g1-3715249,results/x01_seed1/job-3715249/P2PILOT-qwen15b-wt103-r32-fp16-s1-g1-3715249,2.154598
+X01-r32-fp8_te-s1,32,fp8_te,core,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r32-fp8_te-s1-g1-3715249,results/x01_seed1/job-3715249/P2PILOT-qwen15b-wt103-r32-fp8_te-s1-g1-3715249,2.163587
+X01-r32-bf16_te-s1,32,bf16_te,TE BF16 control,1,P2,COMPLETED,1,P2PILOT-qwen15b-wt103-r32-bf16_te-s1-g1-3715249,results/x01_seed1/job-3715249/P2PILOT-qwen15b-wt103-r32-bf16_te-s1-g1-3715249,2.155312
+X01-r8-fp32-s2,8,fp32,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r8-fp32-s2-g1-3722080,results/x01_seed2/job-3722080/P2PILOT-qwen15b-wt103-r8-fp32-s2-g1-3722080,2.163289
+X01-r8-bf16-s2,8,bf16,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r8-bf16-s2-g1-3722080,results/x01_seed2/job-3722080/P2PILOT-qwen15b-wt103-r8-bf16-s2-g1-3722080,2.163764
+X01-r8-fp16-s2,8,fp16,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r8-fp16-s2-g1-3722080,results/x01_seed2/job-3722080/P2PILOT-qwen15b-wt103-r8-fp16-s2-g1-3722080,2.163408
+X01-r8-fp8_te-s2,8,fp8_te,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r8-fp8_te-s2-g1-3722080,results/x01_seed2/job-3722080/P2PILOT-qwen15b-wt103-r8-fp8_te-s2-g1-3722080,2.172891
+X01-r8-bf16_te-s2,8,bf16_te,TE BF16 control,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r8-bf16_te-s2-g1-3722080,results/x01_seed2/job-3722080/P2PILOT-qwen15b-wt103-r8-bf16_te-s2-g1-3722080,2.163962
+X01-r16-fp32-s2,16,fp32,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r16-fp32-s2-g1-3716333,results/x01_seed2/job-3716333/P2PILOT-qwen15b-wt103-r16-fp32-s2-g1-3716333,2.158917
+X01-r16-bf16-s2,16,bf16,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r16-bf16-s2-g1-3716333,results/x01_seed2/job-3716333/P2PILOT-qwen15b-wt103-r16-bf16-s2-g1-3716333,2.159518
+X01-r16-fp16-s2,16,fp16,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r16-fp16-s2-g1-3716333,results/x01_seed2/job-3716333/P2PILOT-qwen15b-wt103-r16-fp16-s2-g1-3716333,2.158917
+X01-r16-fp8_te-s2,16,fp8_te,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r16-fp8_te-s2-g1-3716333,results/x01_seed2/job-3716333/P2PILOT-qwen15b-wt103-r16-fp8_te-s2-g1-3716333,2.168561
+X01-r16-bf16_te-s2,16,bf16_te,TE BF16 control,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r16-bf16_te-s2-g1-3716333,results/x01_seed2/job-3716333/P2PILOT-qwen15b-wt103-r16-bf16_te-s2-g1-3716333,2.159544
+X01-r32-fp32-s2,32,fp32,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r32-fp32-s2-g1-3716333,results/x01_seed2/job-3716333/P2PILOT-qwen15b-wt103-r32-fp32-s2-g1-3716333,2.154400
+X01-r32-bf16-s2,32,bf16,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r32-bf16-s2-g1-3716333,results/x01_seed2/job-3716333/P2PILOT-qwen15b-wt103-r32-bf16-s2-g1-3716333,2.154870
+X01-r32-fp16-s2,32,fp16,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r32-fp16-s2-g1-3716333,results/x01_seed2/job-3716333/P2PILOT-qwen15b-wt103-r32-fp16-s2-g1-3716333,2.154421
+X01-r32-fp8_te-s2,32,fp8_te,core,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r32-fp8_te-s2-g1-3716333,results/x01_seed2/job-3716333/P2PILOT-qwen15b-wt103-r32-fp8_te-s2-g1-3716333,2.163978
+X01-r32-bf16_te-s2,32,bf16_te,TE BF16 control,2,P3,COMPLETED,1,P2PILOT-qwen15b-wt103-r32-bf16_te-s2-g1-3716333,results/x01_seed2/job-3716333/P2PILOT-qwen15b-wt103-r32-bf16_te-s2-g1-3716333,2.154968
+X01-r8-fp32-s3,8,fp32,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r8-fp32-s3-g1-3722080,results/x01_seed3/job-3722080/P2PILOT-qwen15b-wt103-r8-fp32-s3-g1-3722080,2.163862
+X01-r8-bf16-s3,8,bf16,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r8-bf16-s3-g1-3722080,results/x01_seed3/job-3722080/P2PILOT-qwen15b-wt103-r8-bf16-s3-g1-3722080,2.164306
+X01-r8-fp16-s3,8,fp16,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r8-fp16-s3-g1-3722080,results/x01_seed3/job-3722080/P2PILOT-qwen15b-wt103-r8-fp16-s3-g1-3722080,2.163863
+X01-r8-fp8_te-s3,8,fp8_te,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r8-fp8_te-s3-g1-3722080,results/x01_seed3/job-3722080/P2PILOT-qwen15b-wt103-r8-fp8_te-s3-g1-3722080,2.174129
+X01-r8-bf16_te-s3,8,bf16_te,TE BF16 control,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r8-bf16_te-s3-g1-3722080,results/x01_seed3/job-3722080/P2PILOT-qwen15b-wt103-r8-bf16_te-s3-g1-3722080,2.164345
+X01-r16-fp32-s3,16,fp32,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r16-fp32-s3-g1-3717403,results/x01_seed3/job-3717403/P2PILOT-qwen15b-wt103-r16-fp32-s3-g1-3717403,2.158680
+X01-r16-bf16-s3,16,bf16,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r16-bf16-s3-g1-3717403,results/x01_seed3/job-3717403/P2PILOT-qwen15b-wt103-r16-bf16-s3-g1-3717403,2.159166
+X01-r16-fp16-s3,16,fp16,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r16-fp16-s3-g1-3717403,results/x01_seed3/job-3717403/P2PILOT-qwen15b-wt103-r16-fp16-s3-g1-3717403,2.158773
+X01-r16-fp8_te-s3,16,fp8_te,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r16-fp8_te-s3-g1-3717403,results/x01_seed3/job-3717403/P2PILOT-qwen15b-wt103-r16-fp8_te-s3-g1-3717403,2.168219
+X01-r16-bf16_te-s3,16,bf16_te,TE BF16 control,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r16-bf16_te-s3-g1-3717403,results/x01_seed3/job-3717403/P2PILOT-qwen15b-wt103-r16-bf16_te-s3-g1-3717403,2.159060
+X01-r32-fp32-s3,32,fp32,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r32-fp32-s3-g1-3717403,results/x01_seed3/job-3717403/P2PILOT-qwen15b-wt103-r32-fp32-s3-g1-3717403,2.153880
+X01-r32-bf16-s3,32,bf16,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r32-bf16-s3-g1-3717403,results/x01_seed3/job-3717403/P2PILOT-qwen15b-wt103-r32-bf16-s3-g1-3717403,2.154431
+X01-r32-fp16-s3,32,fp16,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r32-fp16-s3-g1-3717403,results/x01_seed3/job-3717403/P2PILOT-qwen15b-wt103-r32-fp16-s3-g1-3717403,2.153863
+X01-r32-fp8_te-s3,32,fp8_te,core,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r32-fp8_te-s3-g1-3717403,results/x01_seed3/job-3717403/P2PILOT-qwen15b-wt103-r32-fp8_te-s3-g1-3717403,2.163173
+X01-r32-bf16_te-s3,32,bf16_te,TE BF16 control,3,P2 (extra),COMPLETED,1,P2PILOT-qwen15b-wt103-r32-bf16_te-s3-g1-3717403,results/x01_seed3/job-3717403/P2PILOT-qwen15b-wt103-r32-bf16_te-s3-g1-3717403,2.154498

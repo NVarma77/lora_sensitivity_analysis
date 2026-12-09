@@ -104,11 +104,15 @@ def main():
         common = set(r["loss"]) & set(ref["loss"])
         dl = max(abs(r["loss"][u] - ref["loss"][u]) for u in common) if common else float("nan")
         dv = r["val"] - ref["val"]
-        if g > 1:
+        if g > 1 and mode != "fp8_te":
             worst = max(worst, abs(dv))
         out.append("| %s | %d | %d | %.2e | %.5f | %+.5f |" % (LABEL[mode], rep, g, dl, r["val"], dv))
-    out += ["", "Largest |val diff| across GPU counts: %.5f nats (%s)." % (
-        worst, "OK, < 0.002" if worst < 0.002 else "CHECK: DDP changes the result")]
+    out += ["", "Largest |val diff| across GPU counts, BF16 modes: %.5f nats (%s)." % (
+        worst, "OK, < 0.002" if worst < 0.002 else "CHECK: DDP changes the result"),
+            "", "TE FP8 is excluded from that check on purpose: with no fp8_group, each rank keeps its own "
+            "delayed-scaling amax history, built from G-times fewer microbatches per update, and ranks > 0 start "
+            "cold (no eval pass). FP8 numerics therefore depend on G by construction; the FP8 rows show by how "
+            "much. X05 measures throughput, not FP8 accuracy (that is X01/X07, single GPU)."]
     expected = {(m, g, r) for m in ("bf16", "bf16_te", "fp8_te") for g in (1, 2, 4) for r in (1, 2, 3)}
     missing = sorted(expected - set(runs))
     if missing or problems:

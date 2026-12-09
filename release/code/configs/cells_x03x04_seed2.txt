@@ -1,0 +1,7 @@
+# X03/X04 seed-2 checkpointed runs (2026-12-06): paired seed for the rank-mechanism probe. Longest first.
+results/x04_ckpt --mode fp8_te --rank 32 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 16 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 8 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 32 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 16 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 8 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT

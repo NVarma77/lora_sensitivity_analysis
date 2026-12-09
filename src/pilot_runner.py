@@ -1,10 +1,11 @@
-"""P2 STAND-IN Qwen2.5-1.5B + LoRA pilot runner (midterm, Oct 31 2026).
+"""DipDesk trainer: Qwen2.5-1.5B + LoRA (or full fine-tuning) under five precision policies.
 
-NOT the shared DipDesk trainer. Person 1 owns data.py/model.py/lora.py/train.py
-(handbook §5.5, §15.1); those were not available when P2 needed real-model
-pilots, so this file exists only to exercise precision.py and fp8_backend.py on
-the real workload. When P1's trainer lands, delete this file and run the same
-modes through it. Do not use outputs from here as X01 matrix cells.
+Started as P2's stand-in pilot runner for the midterm (Oct 31 2026, ADR-001). Since ADR-002
+(accepted 2026-12-05, signed off by P1/P3) it is the trainer for X01 (seeds 0-3, r8/16/32) and
+X03-X07. The defaults --study "P2-pilot ..." and --run-prefix P2PILOT are kept unchanged so that
+run names and config.json stay comparable with the archived runs; they do not mean a run is unofficial.
+Added since the midterm: checkpoints (--save-at), FP8 telemetry and recipe flags (X07),
+--method full (X06), and DDP via `python -m torch.distributed.run` (X05).
 
 Follows the handbook where it is cheap to do so: §4.1 proposed protocol (Qwen2.5-1.5B
 base, WikiText-103 raw v1, seq 512, LoRA q_proj/v_proj alpha=r dropout 0, AdamW lr 2e-4,

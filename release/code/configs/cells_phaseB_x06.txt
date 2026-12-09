@@ -1,0 +1,5 @@
+# Split from cells_phaseB.txt (2026-12-05) to backfill sooner: x06 cells only.
+results/x06 --mode fp32 --method full --seed 1 --updates 200 --lr 1e-5 --eval-every 25 --max-train-tokens 20000000 --run-prefix X06
+results/x06 --mode bf16 --method full --seed 1 --updates 200 --lr 1e-5 --eval-every 25 --max-train-tokens 20000000 --run-prefix X06
+results/x06 --mode fp32 --rank 16 --seed 1 --updates 200 --eval-every 25 --max-train-tokens 20000000 --run-prefix X06LORA
+results/x06 --mode bf16 --rank 16 --seed 1 --updates 200 --eval-every 25 --max-train-tokens 20000000 --run-prefix X06LORA

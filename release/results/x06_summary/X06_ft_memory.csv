@@ -1,0 +1,5 @@
+method,precision,params_total,params_trainable,static_estimate_GiB,peak_allocated_GiB,peak_reserved_GiB,activations_and_workspace_GiB,step_seconds_median_after20,tokens_per_s,wall_seconds_200_updates
+full_ft,fp32,1543714304,1543714304,23.0,52.2,53.62,29.2,3.733,4381.0,797.4
+full_ft,bf16,1543714304,1543714304,23.0,46.33,48.99,23.33,0.661,24725.0,145.2
+lora_r16,fp32,1545893376,2179072,5.78,29.11,31.9,23.33,2.646,6179.0,578.0
+lora_r16,bf16,1545893376,2179072,5.78,24.83,27.47,19.04,0.501,32625.0,113.1

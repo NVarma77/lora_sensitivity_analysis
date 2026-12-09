@@ -1,0 +1,19 @@
+# X03/X04 seeds 0, 2 and 3 checkpointed runs (2026-12-07): completes 4 paired seeds for the train-vs-eval FP8 decomposition. Seed 2 duplicates configs/cells_x03x04_seed2.txt (batch job 3738757 slipped to Dec 8).
+results/x04_ckpt --mode fp8_te --rank 32 --seed 0 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 16 --seed 0 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 8 --seed 0 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 32 --seed 3 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 16 --seed 3 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 8 --seed 3 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 32 --seed 0 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 16 --seed 0 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 8 --seed 0 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 32 --seed 3 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 16 --seed 3 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 8 --seed 3 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 32 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 16 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode fp8_te --rank 8 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --fp8-log-every 50 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 32 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 16 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT
+results/x04_ckpt --mode bf16_te --rank 8 --seed 2 --max-train-tokens 20000000 --eval-every 50 --updates 800 --save-at 0,100,400,800 --run-prefix X04CKPT

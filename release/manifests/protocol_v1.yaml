@@ -1,0 +1,97 @@
+# DipDesk protocol v1: the frozen common protocol for every reported study (handbook §14.2 schema).
+# Each run's own immutable config.json/run.json/precision.json (in its run directory) is the record of what
+# actually ran; this file is the shared contract they were checked against (scripts/build_ledger.py).
+# Written 2026-12-06 from the configs of the completed runs; nothing here differs from what ran.
+protocol_version: v1
+trainer: src/pilot_runner.py   # adopted as the X01 trainer by decisions/ADR-002 (accepted, signed off 2026-12-05)
+
+base_model:
+  id: Qwen/Qwen2.5-1.5B
+  revision: 8faed761d45a263340a0528343f099c05c9a4323
+  tokenizer_revision: 8faed761d45a263340a0528343f099c05c9a4323
+  load_dtype: float32          # stored BF16; loaded FP32 in every mode (precision.md decision 1)
+  attn_implementation: sdpa
+
+dataset:
+  id: Salesforce/wikitext
+  subset: wikitext-103-raw-v1
+  revision: b08601e04326c79dfdd32d625aee71d232d685c3
+  train: article-ordered prefix, first 20,000,000 tokens, EOS between articles, tail dropped
+  val: first 128 blocks of the validation split (65,408 target tokens)
+  sequence_length: 512
+  tokenized_manifest_key: wt103-b08601e0-qwen-8faed761-L512-T20000000-V128
+  train_sha256: b1fe19ebdb1f6f54dffcb38c5c83918d1f27404c9ab2d6fc5bfbe2fde8898352
+  val_sha256: d948d19e3f8911a044514fbc7ea905d1edd8787ace45b55b0aa811fbea4cba1f
+  test_split: not used
+
+method:
+  name: lora
+  ranks: [8, 16, 32]
+  alpha: equal to rank      # alpha/r = 1 at every rank
+  dropout: 0.0
+  target_modules: [q_proj, v_proj]
+  initialization: peft_default (A kaiming-uniform, B = 0)
+  bias: none
+
+precision:                 # "fp8" in the handbook = fp8_te here; bf16_te is the backend-matched control (X02)
+  fp32:    {autocast: none, tf32: false, grad_scaler: none}
+  bf16:    {autocast: torch bfloat16, backend: eager torch, grad_scaler: none}
+  fp16:    {autocast: torch float16, backend: eager torch, grad_scaler: "torch.amp.GradScaler (init 65536, growth 2.0 / 2000, backoff 0.5)"}
+  bf16_te: {autocast: torch bfloat16, backend: transformer_engine 2.20.2 te.Linear, fp8: false}
+  fp8_te:
+    autocast: torch bfloat16 outside, TE autocast inside
+    backend: transformer_engine 2.20.2 te.Linear (196 of 309 nn.Linear converted; lm_head and LoRA A/B stay BF16)
+    recipe: DelayedScaling(fp8_format=HYBRID [E4M3 fwd, E5M2 bwd], amax_history_len=16, amax_compute_algo=max, margin=0)
+  master_weights_and_optimizer_state: float32 in every mode
+  tf32: disabled in every mode (precision.md decision 5)
+
+training:
+  global_batch_sequences: 32
+  microbatch_sequences: 8
+  gradient_accumulation: 4
+  effective_updates: 800
+  learning_rate: 0.0002
+  optimizer: AdamW (fused=False, foreach=False, weight_decay=0, default betas/eps)
+  scheduler: linear warmup 5% then cosine to 0
+  max_grad_norm: 1.0
+  validation_every_successful_updates: 50
+  loss: token-sum next-token NLL / valid targets, FP32 (§12.1)
+  failure_policy:
+    nonfinite_grad: skip and log (all modes)
+    failed_numerical: 50 consecutive skips, or nonfinite validation loss
+    attempt_budget: 1.25 x updates
+    crash: run left RUNNING after its job ended -> FAILED_CRASH (build_ledger)
+
+distributed:
+  world_size: 1              # X01-X04, X06, X07
+  x05: torch.distributed.run DDP, 1/2/4 GH200, same global batch 32 (micro 8, accumulation split across ranks)
+
+seeds:
+  X01: [0, 1, 2, 3]          # plan said 0,1,2; seed 3 added (all four reported)
+  owners: {0: P1 (run by P2 with the adopted trainer), 1: P2, 2: P3 (run by P2), 3: P2}
+
+studies:
+  X01: {cells: "3 ranks x 5 modes x 4 seeds = 60", results: "results/x01_seed{0..3}", manifest: manifests/X01_manifest.csv}
+  X02: {results: "results/p2_midterm, results/p2a_parity", note: FP8 kernel evidence and A/B/C layer parity}
+  X03: {checkpoints: "results/x04_ckpt (save_at 0,100,400,800)", probe: scripts/ckpt_probe.py, results: results/x03_summary}
+  X04: {telemetry: "fp16 scaler per attempt; fp8 amax/scale every 50 updates on layers 0/7/14/21/27 q,v,down", results: results/x04_summary}
+  X05: {script: scripts/x05_ddp.sbatch, modes: [bf16, bf16_te, fp8_te], gpus: [1, 2, 4], updates: 150, warmup_dropped: 30, repeats: 3}
+  X06: {full_ft: "fp32, bf16; lr 1e-5; 200 updates", lora_ref: "r16 fp32, bf16; lr 2e-4; 200 updates", results: results/x06_summary}
+  X07: {plan: docs/X07_intervention_plan.md (pre-registered), arms: "fp8_te r16 amax_history_len 1 and 1024 vs control 16, seeds 1,2", results: results/x07_summary}
+
+logging:
+  save_checkpoints_at: [0, 100, 400, 800]   # X04CKPT runs only (adapter weights)
+  record_dtype_coverage: true               # coverage.json, precision.json per run
+  capture_failure_trace: true               # run.json failure field
+  environment: per-job environment.txt (module list, nvidia-smi, pip freeze) + code snapshot + uncommitted diff
+
+environment:
+  cluster: NCSA DeltaAI, NVIDIA GH200 120GB (96 GB HBM visible)
+  python: 3.12.9
+  torch: 2.10.0+cu129
+  cuda: 12.9
+  cudnn: 9.27.0.42 (override of torch's pinned 9.10.2; see docs/precision.md)
+  transformers: 4.57.6
+  peft: 0.21.2
+  transformer_engine: 2.20.2 (built from source for sm_90; wheel in wheels/)
+  datasets: 4.6.1

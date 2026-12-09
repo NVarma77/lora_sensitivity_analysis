@@ -1,0 +1,53 @@
+[probe] 12 runs: ['X04CKPT-qwen15b-wt103-r16-bf16_te-s2-g1-3738757', 'X04CKPT-qwen15b-wt103-r16-bf16_te-s2-g1-3742761', 'X04CKPT-qwen15b-wt103-r16-fp8_te-s2-g1-3738757', 'X04CKPT-qwen15b-wt103-r16-fp8_te-s2-g1-3742761', 'X04CKPT-qwen15b-wt103-r32-bf16_te-s2-g1-3738757', 'X04CKPT-qwen15b-wt103-r32-bf16_te-s2-g1-3742761', 'X04CKPT-qwen15b-wt103-r32-fp8_te-s2-g1-3738757', 'X04CKPT-qwen15b-wt103-r32-fp8_te-s2-g1-3742761', 'X04CKPT-qwen15b-wt103-r8-bf16_te-s2-g1-3738757', 'X04CKPT-qwen15b-wt103-r8-bf16_te-s2-g1-3742761', 'X04CKPT-qwen15b-wt103-r8-fp8_te-s2-g1-3738757', 'X04CKPT-qwen15b-wt103-r8-fp8_te-s2-g1-3742761']
+/u/nvarma2/lora_sensitivity_analysis/results/x03x04_probe/job-3738757/code_snapshot/scripts/ckpt_probe.py:230: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  err = float((Gc - Gb).norm())
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'bf16_te', 'update': 0} ok 6s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'bf16_te', 'update': 100} ok 4s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'bf16_te', 'update': 400} ok 4s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'bf16_te', 'update': 800} ok 4s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'bf16_te', 'update': 0} ok 4s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'bf16_te', 'update': 100} ok 5s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'bf16_te', 'update': 400} ok 4s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'bf16_te', 'update': 800} ok 4s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'fp8_te', 'update': 0} ok 5s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'fp8_te', 'update': 100} ok 5s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'fp8_te', 'update': 400} ok 5s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'fp8_te', 'update': 800} ok 5s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'fp8_te', 'update': 0} ok 5s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'fp8_te', 'update': 100} ok 5s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'fp8_te', 'update': 400} ok 5s
+[probe] {'seed': 2, 'rank': 8, 'train_mode': 'fp8_te', 'update': 800} ok 5s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'bf16_te', 'update': 0} ok 5s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'bf16_te', 'update': 100} ok 6s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'bf16_te', 'update': 400} ok 5s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'bf16_te', 'update': 800} ok 6s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'bf16_te', 'update': 0} ok 5s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'bf16_te', 'update': 100} ok 5s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'bf16_te', 'update': 400} ok 5s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'bf16_te', 'update': 800} ok 6s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'fp8_te', 'update': 0} ok 6s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'fp8_te', 'update': 100} ok 6s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'fp8_te', 'update': 400} ok 6s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'fp8_te', 'update': 800} ok 6s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'fp8_te', 'update': 0} ok 6s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'fp8_te', 'update': 100} ok 6s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'fp8_te', 'update': 400} ok 6s
+[probe] {'seed': 2, 'rank': 16, 'train_mode': 'fp8_te', 'update': 800} ok 6s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'bf16_te', 'update': 0} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'bf16_te', 'update': 100} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'bf16_te', 'update': 400} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'bf16_te', 'update': 800} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'bf16_te', 'update': 0} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'bf16_te', 'update': 100} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'bf16_te', 'update': 400} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'bf16_te', 'update': 800} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'fp8_te', 'update': 0} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'fp8_te', 'update': 100} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'fp8_te', 'update': 400} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'fp8_te', 'update': 800} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'fp8_te', 'update': 0} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'fp8_te', 'update': 100} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'fp8_te', 'update': 400} ok 5s
+[probe] {'seed': 2, 'rank': 32, 'train_mode': 'fp8_te', 'update': 800} ok 5s
+DONE runs=48 errors=0
